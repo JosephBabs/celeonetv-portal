@@ -17,7 +17,7 @@ export const primaryNav: (Omit<NavItem, 'icon'> & { id: PrimarySection; icon: Na
 ];
 
 export const quickAccess: NavItem[] = [
-  { id: 'live', label: 'Live TV', icon: Tv, to: '/streaming/direct' },
+  { id: 'live', label: 'Live TV', icon: Tv, to: '/tv' },
   { id: 'radio', label: 'Radio', icon: Radio, to: '/radio' },
   { id: 'agenda', label: 'Agenda', icon: Calendar, to: '/agenda' },
   { id: 'streaming', label: 'Streaming', icon: CirclePlay, to: '/streaming' },
@@ -29,7 +29,7 @@ export const quickAccess: NavItem[] = [
 
 export const menuShortcuts: NavItem[] = [
   { id: 'communaute', label: 'Communauté', icon: Orbit, to: '/social' },
-  { id: 'tv', label: 'TV live', icon: Tv, to: '/streaming/direct' },
+  { id: 'tv', label: 'TV live', icon: Tv, to: '/tv' },
   { id: 'radio', label: 'Radio live', icon: Radio, to: '/radio' },
   { id: 'streaming', label: 'Streaming', icon: CirclePlay, to: '/streaming' },
   { id: 'carte', label: 'Carte des paroisses', icon: Map, to: '/carte-paroisses', hint: 'GPS' },
@@ -103,7 +103,7 @@ export const menuGroups: MenuGroup[] = [
     id: 'media', label: 'Media & Streaming', icon: CirclePlay,
     items: [
       item('radio', 'Radio live', Radio, '/radio'),
-      item('tv', 'TV live', Tv, '/streaming/direct'),
+      item('tv', 'TV live', Tv, '/tv'),
       item('streaming', 'Streaming', CirclePlay, '/streaming'),
       item('cantiques', 'Cantiques multilingues', Music, '/cantiques'),
       item('playlists', 'Playlists', ListMusic, '/menu/media/playlists'),

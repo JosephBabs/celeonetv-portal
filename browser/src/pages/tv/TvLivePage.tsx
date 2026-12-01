@@ -97,7 +97,7 @@ export function TvLivePage() {
               <p className="relative text-sm text-white/75">Revenez plus tard ou ouvrez l'application pour être notifié.</p>
             </div>
           ) : (
-            <MediaPlayer sources={sources} live title={name} poster={logo} />
+            <MediaPlayer key={channelId} sources={sources} live title={name} poster={logo} gateGuests />
           )}
           {onAir && (
             <span className="pointer-events-none absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-md bg-danger px-2 py-1 text-[11px] font-black uppercase tracking-wide text-white">

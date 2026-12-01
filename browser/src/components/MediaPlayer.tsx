@@ -111,11 +111,19 @@ export function MediaPlayer({ sources, poster, live, title, className, contentId
   const location = useLocation();
   const [previewOver, setPreviewOver] = useState(false);
   const countedRef = useRef(false);
-  const guestLimited = !!gateGuests && !account && !live;
+  // Visitors without an account get a preview (videos and live alike); the
+  // full stream needs a signed-in account. Watched time is accumulated from
+  // playback deltas because a live stream's currentTime starts at an offset.
+  const guestLimited = !!gateGuests && !account;
+  const watchedRef = useRef(0);
+  const lastTimeRef = useRef<number | null>(null);
   const onTimeUpdate = (e: React.SyntheticEvent<HTMLVideoElement>) => {
     const t = e.currentTarget.currentTime;
+    const last = lastTimeRef.current;
+    lastTimeRef.current = t;
+    if (last !== null) { const d = t - last; if (d > 0 && d < 2) watchedRef.current += d; }
     if (contentId && !countedRef.current && t >= 3) { countedRef.current = true; countWebView(contentId); }
-    if (guestLimited && t >= GUEST_PREVIEW_SECONDS && !previewOver) {
+    if (guestLimited && watchedRef.current >= GUEST_PREVIEW_SECONDS && !previewOver) {
       e.currentTarget.pause();
       setPreviewOver(true);
     }
@@ -233,7 +241,7 @@ export function MediaPlayer({ sources, poster, live, title, className, contentId
       {previewOver && (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-night/85 px-6 text-center text-white backdrop-blur-sm">
           <p className="text-[20px] font-black">Continuez à regarder gratuitement</p>
-          <p className="max-w-sm text-sm text-white/75">L'aperçu de {GUEST_PREVIEW_SECONDS} secondes est terminé. Créez un compte Cèlè One gratuit ou connectez-vous pour voir la suite.</p>
+          <p className="max-w-sm text-sm text-white/75">L'aperçu de {GUEST_PREVIEW_SECONDS} secondes est terminé. Créez un compte Cèlè One gratuit ou connectez-vous pour {live ? 'regarder le direct en entier' : 'voir la suite'}.</p>
           <div className="flex flex-wrap justify-center gap-2">
             <Button to="/inscription">Créer un compte</Button>
             <Link to="/connexion" state={{ from: location.pathname + location.search }} className="inline-flex items-center rounded-xl border border-white/30 px-4 py-2 text-sm font-bold text-white hover:bg-white/10">Se connecter</Link>

@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, NavLink, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, NavLink, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   Bell, BellRing, Bookmark, ChevronDown, ChevronLeft, Clapperboard, Compass, Download, Eye, History, House, ListMusic, Maximize2, MessageCircle,
   Monitor, Music, Pause, Play, RotateCcw, RotateCw, Send, Settings, Share2, Sparkles, Star, ThumbsUp, TriangleAlert, UserRound, Volume2, VolumeX, X, ArrowRight,
 } from 'lucide-react';
 import { fmtDuration, streamCategories, type Channel, type Video } from '@/data/streaming';
-import { albumSrc, ensureSongById, ensureStreaming, ensureVideoById, isRemoteChannel, isRemoteVideo, officialChannel, useStreaming } from '@/services/streaming';
+import { albumSrc, ensureSongById, ensureStreaming, ensureVideoById, isRemoteChannel, isRemoteVideo, useStreaming } from '@/services/streaming';
 import { MediaPlayer, VideoCover, isFile } from '@/components/MediaPlayer';
 import { useVideoLike, VideoComments } from './VideoEngagement';
 
@@ -188,7 +188,7 @@ function WatchView({ video }: { video: Video }) {
         <div className={cn('relative overflow-hidden bg-night sm:rounded-2xl', theater ? 'aspect-[21/9]' : 'aspect-video')}>
           {real ? (
             video.src ? (
-              <MediaPlayer key={video.id} sources={video.sources} poster={video.thumbnail} live={video.live} title={video.title} contentId={video.live ? undefined : rawVideoId(video.id)} gateGuests={!video.live} />
+              <MediaPlayer key={video.id} sources={video.sources} poster={video.thumbnail} live={video.live} title={video.title} contentId={video.live ? undefined : rawVideoId(video.id)} gateGuests />
             ) : (
               <div className="flex h-full flex-col items-center justify-center gap-3 px-6 text-center text-white">
                 <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-white/10"><TriangleAlert size={30} /></span>
@@ -313,17 +313,6 @@ function WatchView({ video }: { video: Video }) {
   );
 }
 
-/** Page Live : la chaîne officielle et son direct (comme l'app mobile). */
-function LiveView() {
-  const { channels, remote, status } = useStreaming();
-  const ch = officialChannel(channels);
-  if (!ch) {
-    if (remote && status !== 'ready' && status !== 'error') return <div className="mx-auto max-w-[1100px] px-4 py-4" aria-busy="true"><div className="skeleton aspect-video rounded-2xl" /></div>;
-    return <div className="p-6"><EmptyState icon={Clapperboard} title="Aucun direct pour le moment" text="Les directs de Cèlè One apparaîtront ici." /></div>;
-  }
-  return <ChannelView channelId={ch.id} liveMode />;
-}
-
 function ChannelView({ channelId, liveMode }: { channelId: string; liveMode?: boolean }) {
   const { getChannel, videos, remote, status } = useStreaming();
   const ch = getChannel(channelId);
@@ -386,7 +375,7 @@ function WatchViewHero({ video }: { video: Video }) {
   return (
     <div className="aspect-video overflow-hidden rounded-2xl bg-night">
       {real ? (
-        video.src ? <MediaPlayer key={video.id} sources={video.sources} poster={video.thumbnail} live={video.live} title={video.title} contentId={video.live ? undefined : rawVideoId(video.id)} gateGuests={!video.live} /> : (
+        video.src ? <MediaPlayer key={video.id} sources={video.sources} poster={video.thumbnail} live={video.live} title={video.title} contentId={video.live ? undefined : rawVideoId(video.id)} gateGuests /> : (
           <div className="flex h-full flex-col items-center justify-center gap-2 text-center text-white"><p className="text-xl font-black">Lecture indisponible</p><p className="text-sm text-white/70">Le direct n’a pas encore commencé.</p></div>
         )
       ) : failures > 0 ? (
@@ -594,7 +583,7 @@ export function StreamingPage() {
   }, [requestedVideoId, remote, status, video]);
 
   let content;
-  if (resolvedChannelId === 'direct') content = <LiveView />;
+  if (resolvedChannelId === 'direct') content = <Navigate to="/tv" replace />;
   else if (resolvedChannelId) content = <ChannelView channelId={resolvedChannelId} />;
   else if (tab === 'explorer') content = <ExploreView />;
   else if (tab === 'musique') content = <MusicView />;

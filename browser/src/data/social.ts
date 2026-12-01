@@ -102,6 +102,6 @@ export const lives: LiveSession[] = [
 export const mustSee = [
   { id: 'm1', type: 'Film / clip', tone: 'orange' as const, title: 'Hope — Femi Elcoutino', text: 'Regarder depuis la médiathèque', scene: 'sunrise' as const, to: '/streaming' },
   { id: 'm2', type: 'Quiz', tone: 'violet' as const, title: 'Quiz biblique', text: 'Quel est le nom du fondateur de l’Église ?', to: '/jeunesse/quiz' },
-  { id: 'm3', type: 'Direct', tone: 'danger' as const, title: 'Culte du soir', text: 'Cèlè One TV · 1,2 k spectateurs', scene: 'candles' as const, to: '/streaming/direct' },
+  { id: 'm3', type: 'Direct', tone: 'danger' as const, title: 'Culte du soir', text: 'Cèlè One TV · 1,2 k spectateurs', scene: 'candles' as const, to: '/tv' },
   { id: 'm4', type: 'Cantique', tone: 'lavender' as const, title: 'Jelimoyamah', text: 'Cantique n° 1 · Goun', to: '/cantiques/goun/1' },
 ];
