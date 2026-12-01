@@ -1,3 +1,4 @@
+import { titleForPath } from '@/data/navigation';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft, BookOpen, Check, ChevronRight, Eye, EyeOff, Globe, Heart, KeyRound, Music2, Play, Settings, X } from 'lucide-react';
@@ -516,8 +517,13 @@ export function AuthPage({ mode: initialMode = 'login' }: { mode?: 'login' | 'si
   const [prefill, setPrefill] = useState<Account | null>(null);
   const [langOpen, setLangOpen] = useState(false);
   const [forgot, setForgot] = useState<string | null>(null);
+  const authLocation = useLocation();
+  // Page the visitor tried to open (AppShell redirects here when it needs an account).
+  const lockedFrom = (authLocation.state as { from?: string } | null)?.from || '';
+  const lockedPath = lockedFrom.split('?')[0];
+  const lockedTitle = lockedPath && lockedPath !== '/' && lockedPath !== '/accueil' ? titleForPath(lockedPath) : '';
 
-  if (account) return <Navigate to="/accueil" replace />;
+  if (account) return <Navigate to={lockedFrom || '/accueil'} replace />;
 
   const goSignup = () => {
     setView('signup');
@@ -538,6 +544,15 @@ export function AuthPage({ mode: initialMode = 'login' }: { mode?: 'login' | 'si
         </div>
         <div className="flex flex-1 items-center justify-center px-6 py-8">
           <div className="w-full max-w-[420px]">
+            {lockedTitle && (
+              <div className="mb-5 flex gap-3 rounded-2xl border border-gold-500/40 bg-gold-50 p-4" role="status">
+                <span className="mt-0.5 text-[20px]" aria-hidden>🔒</span>
+                <div className="text-[14px] text-ink">
+                  <p className="font-black">« {lockedTitle} » nécessite un compte Cèlè One</p>
+                  <p className="mt-0.5 text-ink-soft">Connectez-vous ou créez un compte gratuit pour ouvrir cette page. Vous y serez ramené automatiquement.</p>
+                </div>
+              </div>
+            )}
             {view === 'profiles' && (
               <div className="mb-2 flex items-center justify-between">
                 <h1 className="text-[26px] font-black text-ink">Se connecter à CélèOne</h1>

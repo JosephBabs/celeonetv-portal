@@ -14,6 +14,7 @@ import { Chip } from '@/components/ui/Chip';
 import { Button, IconButton } from '@/components/ui/Button';
 import { MenuItem, Popover } from '@/components/ui/Popover';
 import { Modal } from '@/components/ui/Overlay';
+import { ImageLightbox } from './ImageLightbox';
 import { cn, compactNumber, copyText, timeAgo } from '@/lib/utils';
 import { PosterGrid } from './Poster';
 import { fetchRemotePost, findRemotePost, remoteFeedStore } from '@/services/feed';
@@ -437,28 +438,62 @@ export function PostActions({ post, onComment, onOpen }: { post: Post; onComment
 
 /* ───────────── Corps ───────────── */
 
+/** Long texts collapse with "Voir plus" / "Voir moins" (feed and detail). */
+const LONG_TEXT = 320;
+const CANVAS_MAX = 220; // same rule as the app: long text drops the coloured background
+
+function ExpandableText({ text, short }: { text: string; short?: boolean }) {
+  const [open, setOpen] = useState(false);
+  const long = text.length > LONG_TEXT || text.split(/\r?\n/).length > 6;
+  return (
+    <div>
+      <p className={cn('whitespace-pre-line break-words text-[14.5px] leading-relaxed text-ink-soft', long && !open && (short ? 'line-clamp-3' : 'line-clamp-5'))}>{text}</p>
+      {long && (
+        <button type="button" onClick={(e) => { e.stopPropagation(); setOpen((v) => !v); }} className="mt-1 text-[13.5px] font-bold text-ink-muted hover:text-brand-700 hover:underline">
+          {open ? 'Voir moins' : 'Voir plus'}
+        </button>
+      )}
+    </div>
+  );
+}
+
 export function PostBody({ post, clamp, onOpen }: { post: Post; clamp?: boolean; onOpen?: () => void }) {
   const navigate = useNavigate();
+  const [viewer, setViewer] = useState<number | null>(null);
   const bg = bgCss(post.background);
-  if (bg && !post.images?.length && !post.videos?.length && !post.scene && !post.media) {
+  if (bg && post.body.length <= CANVAS_MAX && !post.images?.length && !post.videos?.length && !post.scene && !post.media) {
     return (
       <div className="flex min-h-[220px] items-center justify-center rounded-xl p-8 text-center" style={{ background: bg }}>
         <p className="font-display text-[22px] font-extrabold leading-snug text-white drop-shadow sm:text-2xl">{post.body}</p>
       </div>
     );
   }
+  const images = post.images ?? [];
+  const shown = images.slice(0, 4);
   return (
     <>
       {post.title && <h3 className="font-display text-[17px] font-extrabold leading-snug text-ink">{post.title}</h3>}
-      <p className={cn('whitespace-pre-line break-words text-[14.5px] leading-relaxed text-ink-soft', clamp && 'line-clamp-3')}>{post.body}</p>
+      {post.body && <ExpandableText text={post.body} short={clamp} />}
       {post.media && <PosterGrid media={post.media} onOpen={onOpen} />}
-      {post.images && post.images.length > 0 && (
-        <button type="button" onClick={onOpen} className={cn('grid w-full gap-1 overflow-hidden rounded-xl', post.images.length > 1 ? 'grid-cols-2' : 'grid-cols-1')}>
-          {post.images.slice(0, 4).map((src, i) => (
-            <img key={i} src={src} alt="" className={cn('w-full object-cover', post.images!.length > 1 ? 'aspect-square' : 'max-h-[520px]')} />
+      {shown.length > 0 && (
+        <div className={cn('grid w-full gap-1 overflow-hidden rounded-xl', shown.length > 1 ? 'grid-cols-2' : 'grid-cols-1')}>
+          {shown.map((src, i) => (
+            <button
+              key={i}
+              type="button"
+              onClick={() => setViewer(i)}
+              className={cn('relative block overflow-hidden', shown.length === 3 && i === 0 && 'row-span-2')}
+              aria-label={`Voir l'image ${i + 1} en plein écran`}
+            >
+              <img src={src} alt="" loading="lazy" className={cn('h-full w-full object-cover transition hover:opacity-95', shown.length > 1 ? 'aspect-square' : 'max-h-[520px]')} />
+              {i === 3 && images.length > 4 && (
+                <span className="absolute inset-0 flex items-center justify-center bg-black/55 text-[28px] font-black text-white">+{images.length - 4}</span>
+              )}
+            </button>
           ))}
-        </button>
+        </div>
       )}
+      {viewer !== null && <ImageLightbox images={images} index={viewer} onClose={() => setViewer(null)} />}
       {post.scene && <VideoFrame scene={post.scene} onExpand={() => navigate('/social/cele-vibes')} />}
       {post.videos?.map((src, i) => <video key={src} src={src} poster={post.videoPosters?.[i] || undefined} controls preload="metadata" playsInline className="max-h-[560px] w-full rounded-xl bg-night" />)}
     </>
