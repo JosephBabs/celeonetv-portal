@@ -157,7 +157,7 @@ export function CallOverlay() {
   const fmt = `${String(Math.floor((elapsed - 3) / 60)).padStart(2, '0')}:${String(Math.max(0, elapsed - 3) % 60).padStart(2, '0')}`;
   const video = call.kind === 'video';
   return (
-    <div className="fixed inset-0 z-[85] flex animate-fade-in flex-col items-center justify-between bg-night px-6 py-12 text-white">
+    <div className="fixed inset-0 z-[1300] flex animate-fade-in flex-col items-center justify-between bg-night px-6 py-12 text-white">
       {video && connected && !camOff && <div className="absolute inset-0"><Scene variant="youth" /><div className="absolute inset-0 bg-gradient-to-b from-night/70 via-transparent to-night/80" /></div>}
       <div className="relative flex flex-col items-center text-center">
         <span className={cn('rounded-full p-1.5', !connected && 'animate-pulse bg-white/10')}>
@@ -567,7 +567,7 @@ function DemoDiscussionsPage() {
             <ConversationPane conv={conv} onBack={() => navigate('/discussions')} onInfo={() => setInfoOpen((v) => !v)} infoOpen={infoOpen} />
           </div>
           {infoOpen && (
-            <div className="fixed inset-0 z-50 lg:static lg:z-auto">
+            <div className="fixed inset-0 z-[1300] lg:static lg:z-auto">
               <ContactInfoPanel conv={conv} onClose={() => setInfoOpen(false)} />
             </div>
           )}

@@ -39,7 +39,7 @@ export function Popover({
     <div ref={root} className="relative">
       {trigger({ open, toggle: () => setOpen(!open) })}
       {open && (
-        <div className={cn('absolute top-[calc(100%+8px)] z-50 animate-pop-in rounded-xl border border-line bg-surface shadow-lg', align === 'right' ? 'right-0' : 'left-0', className)}>
+        <div className={cn('absolute top-[calc(100%+8px)] z-[1200] animate-pop-in rounded-xl border border-line bg-surface shadow-lg', align === 'right' ? 'right-0' : 'left-0', className)}>
           {typeof children === 'function' ? children(close) : children}
         </div>
       )}

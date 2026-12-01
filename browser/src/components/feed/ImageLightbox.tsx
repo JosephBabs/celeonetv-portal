@@ -28,7 +28,7 @@ export function ImageLightbox({ images, index, onClose }: { images: string[]; in
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[200] flex items-center justify-center bg-black/95 animate-fade-in"
+      className="fixed inset-0 z-[1500] flex items-center justify-center bg-black/95 animate-fade-in"
       role="dialog"
       aria-modal="true"
       aria-label="Image en plein écran"

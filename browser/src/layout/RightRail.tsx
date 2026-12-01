@@ -22,14 +22,14 @@ export function QuickAccessGrid({ columns = 2, onNavigate }: { columns?: 2 | 4; 
           to={q.to}
           onClick={onNavigate}
           className={cn(
-            'group relative flex items-center gap-2.5 rounded-xl border border-line/70 bg-surface px-2.5 py-2.5 text-[13px] font-semibold text-ink transition hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-sm',
-            columns === 4 && 'flex-col gap-1.5 px-1.5 text-center text-[11.5px]',
+            'group relative flex items-center gap-2 rounded-xl border border-line/70 bg-surface px-2.5 py-2 text-[12.5px] font-semibold text-ink transition hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-sm',
+            columns === 4 && 'flex-col gap-1 px-1 py-2 text-center text-[10.5px] sm:text-[11px]',
           )}
         >
-          <span className="icon-tile h-9 w-9 rounded-lg transition group-hover:bg-brand-600 group-hover:text-white">
-            <q.icon size={18} strokeWidth={1.9} />
+          <span className={cn('icon-tile rounded-lg transition group-hover:bg-brand-600 group-hover:text-white', columns === 4 ? 'h-8 w-8' : 'h-8 w-8')}>
+            <q.icon size={16} strokeWidth={1.9} />
           </span>
-          <span className="leading-tight">{q.label}</span>
+          <span className="line-clamp-2 leading-tight">{q.label}</span>
           {q.id === 'discussions' && <CountBadge count={unread} tone="gold" className="absolute -right-1.5 -top-1.5 ring-2 ring-canvas" />}
         </Link>
       ))}

@@ -13,7 +13,7 @@ import { CreateChooser } from '@/components/social/SocialWidgets';
 import type { BottomNavKind } from './routeMeta';
 import { cn } from '@/lib/utils';
 
-const barClass = 'fixed inset-x-0 bottom-0 z-40 border-t border-line/80 bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden';
+const barClass = 'fixed inset-x-0 bottom-0 z-[1100] border-t border-line/80 bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden';
 
 /** Barre par défaut : l'item actif devient un gros cercle surélevé dans son emplacement (comme l'app mobile). */
 function DefaultBar() {

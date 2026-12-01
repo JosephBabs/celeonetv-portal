@@ -183,7 +183,7 @@ export function GlobalSearch({ className }: { className?: string }) {
         )}
       </label>
       {open && (
-        <div className="absolute left-0 right-0 top-[calc(100%+8px)] z-50 min-w-[340px] animate-pop-in rounded-xl border border-line bg-surface shadow-lg">
+        <div className="absolute left-0 right-0 top-[calc(100%+8px)] z-[1200] min-w-[340px] animate-pop-in rounded-xl border border-line bg-surface shadow-lg">
           <SearchPanel query={query} setQuery={setQuery} onClose={() => setOpen(false)} />
         </div>
       )}
@@ -202,7 +202,7 @@ export function MobileSearch() {
   useEscape(open, close);
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-[65] flex animate-fade-in flex-col bg-surface">
+    <div className="fixed inset-0 z-[1250] flex animate-fade-in flex-col bg-surface">
       <div className="flex items-center gap-2 border-b border-line px-3 py-3">
         <button aria-label="Retour" onClick={close} className="flex h-10 w-10 items-center justify-center rounded-full bg-surface-sunken">
           <ArrowLeft size={19} />

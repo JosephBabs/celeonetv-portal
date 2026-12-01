@@ -45,7 +45,7 @@ export function CeleLoader({ variant = 'page', label }: { variant?: 'full' | 'pa
       role="status"
       aria-live="polite"
       aria-label={text}
-      className={cn('flex flex-col items-center justify-center gap-6 text-center', variant === 'full' ? 'fixed inset-0 z-[95] animate-fade-in bg-canvas' : 'min-h-[60vh] py-16')}
+      className={cn('flex flex-col items-center justify-center gap-6 text-center', variant === 'full' ? 'fixed inset-0 z-[1400] animate-fade-in bg-canvas' : 'min-h-[60vh] py-16')}
     >
       {variant === 'full' && <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_40%,rgb(var(--mint-200)/0.7),transparent_60%)]" />}
       <CeleLogoAnimated size={variant === 'full' ? 132 : 104} />

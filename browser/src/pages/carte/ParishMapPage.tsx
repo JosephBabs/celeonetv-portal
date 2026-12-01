@@ -265,7 +265,7 @@ export function ParishMapPage() {
                 <div className="min-w-0 flex-1">
                   <p className="text-xs text-ink-muted">{start.label} → {target.name}</p>
                   <p className="text-xl font-black">{routeKm.toFixed(1)} km · {routeMin >= 60 ? `${Math.floor(routeMin / 60)} h ${routeMin % 60} min` : `${routeMin} min`}</p>
-                  <p className="text-xs text-ink-muted">Estimation en voiture (démo)</p>
+                  <p className="text-xs text-ink-muted">Estimation à vol d’oiseau, en voiture</p>
                 </div>
                 <IconButton icon={X} label="Fermer le trajet" size="sm" onClick={() => setRoute(false)} />
               </div>

@@ -173,7 +173,7 @@ export function Header() {
   const is = (prefix: string) => pathname === prefix || pathname.startsWith(`${prefix}/`);
 
   return (
-    <header className="sticky top-0 z-40 h-header border-b border-line/80 bg-surface/90 backdrop-blur-md">
+    <header className="sticky top-0 z-[1100] h-header border-b border-line/80 bg-surface/90 backdrop-blur-md">
       <div className="flex h-full items-center gap-2 px-3 md:gap-4 md:px-5">
         <IconButton icon={Menu} label="Ouvrir le menu" variant="plain" className="lg:hidden" onClick={() => ui.setMenuOpen(true)} />
         <Logo className="shrink-0" onClick={() => ui.setSection('accueil')} wordmarkClassName="hidden min-[400px]:block" />

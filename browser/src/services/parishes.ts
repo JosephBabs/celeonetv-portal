@@ -1,8 +1,8 @@
 import { useEffect } from 'react';
 import { api } from '@/lib/api';
 import { createStore } from '@/lib/createStore';
-import { parishes as demoParishes, type Parish } from '@/data/parishes';
-import { useApp } from '@/store/app';
+import type { Parish } from '@/data/parishes';
+import { appStore, useApp } from '@/store/app';
 import { dateOf, expandRow, isObj, str, type Raw } from './weeklyTheme';
 
 /**
@@ -133,6 +133,14 @@ async function loadParishes() {
   try {
     const seen = new Set<string>();
     let cursor: string | undefined;
+    if (!appStore.get().account?.remote) {
+      const res = await api.getRaw<Raw>('/v1/public/parishes');
+      const rows = Array.isArray(res.data) ? res.data : [];
+      const mapped = rows.map(toParish).filter((p): p is ParishView => !!p && !seen.has(p.id));
+      mapped.forEach((p) => seen.add(p.id));
+      parishStore.set({ list: mapped, rows: rows.length, status: 'ready' });
+      return;
+    }
     for (let i = 0; i < 50; i++) {
       const res = await api.getRaw<Raw>('/v1/parishes', { limit: 100, cursor });
       const rows = Array.isArray(res.data) ? res.data : [];
@@ -156,20 +164,20 @@ export function ensureParishes() {
   return loading;
 }
 
-const demo: ParishView[] = demoParishes.map((p) => ({ ...p, located: true }));
-
-/** Paroisses à afficher (réelles ou démo) et état du chargement. */
+/** Real parishes for everyone (public directory for visitors, full list when signed in). No demo data. */
 export function useParishes() {
   const remote = useApp((s) => !!s.account?.remote);
   const state = parishStore.use((s) => s);
   useEffect(() => {
-    if (remote) void ensureParishes();
+    // Reload when the visitor signs in/out (public vs full list).
+    loading = null;
+    parishStore.set({ status: 'idle', list: [], rows: 0, error: undefined });
+    void ensureParishes();
   }, [remote]);
-  if (!remote) return { remote, status: 'ready' as const, list: demo, rows: 0, error: undefined, get: (id: string) => demo.find((p) => p.id === id) };
-  return { remote, status: state.status, list: state.list, rows: state.rows, error: state.error, get: (id: string) => state.list.find((p) => p.id === id) };
+  return { remote: true, status: state.status === 'idle' ? 'loading' as const : state.status, list: state.list, rows: state.rows, error: state.error, get: (id: string) => state.list.find((p) => p.id === id) };
 }
 
-/** Lecture hors composant (agenda, historique) : paroisse réelle si chargée, sinon démo. */
-export function findParish(id: string, remote: boolean): ParishView | undefined {
-  return (remote ? parishStore.get().list : demo).find((p) => p.id === id);
+/** Out-of-component lookup (agenda, history): real parish if loaded. */
+export function findParish(id: string, _remote?: boolean): ParishView | undefined {
+  return parishStore.get().list.find((p) => p.id === id);
 }

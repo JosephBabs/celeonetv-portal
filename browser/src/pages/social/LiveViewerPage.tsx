@@ -121,7 +121,7 @@ function LiveViewer({ live, ended }: { live: SocialLive; ended: boolean }) {
   };
 
   return (
-    <div className="fixed inset-0 z-[70] select-none bg-black text-white">
+    <div className="fixed inset-0 z-[1300] select-none bg-black text-white">
       <style>{`@keyframes celeHeart{0%{opacity:0;transform:translate(0,0) scale(.5)}15%{opacity:1;transform:translate(0,-18px) scale(1.2)}100%{opacity:0;transform:translate(var(--dx),-170px) scale(.85)}}`}</style>
       <LivePlayer src={live.playbackUrl} paused={ended || live.hostPaused} muted={muted} landscape={live.orientation === 'landscape'} onState={setState} />
       <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,.58),transparent_30%,transparent_55%,rgba(0,0,0,.82))]" />
@@ -226,6 +226,6 @@ export function LiveRoute() {
 
   if (live) return <LiveViewer live={live} ended={false} />;
   if (everSeen.current) return <LiveViewer live={{ id: liveId, title: 'Direct', hostName: 'Cèlè One', hostType: 'user', playbackUrl: '', viewerCount: 0, likes: 0, commentCount: 0, hostPaused: false, startedAtMs: 0, orientation: 'portrait', commentsEnabled: false }} ended />;
-  if (!loaded || probe === 'pending') return <div className="fixed inset-0 z-[70] flex items-center justify-center bg-[#080808] text-white"><span className="h-6 w-6 animate-spin rounded-full border-2 border-white/30 border-t-white" /></div>;
+  if (!loaded || probe === 'pending') return <div className="fixed inset-0 z-[1300] flex items-center justify-center bg-[#080808] text-white"><span className="h-6 w-6 animate-spin rounded-full border-2 border-white/30 border-t-white" /></div>;
   return <Suspense fallback={null}><StreamingPage /></Suspense>;
 }

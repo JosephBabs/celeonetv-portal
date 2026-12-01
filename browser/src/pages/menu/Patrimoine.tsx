@@ -193,7 +193,7 @@ export function PhotosPage() {
         ))}
       </div>
       {index !== null && createPortal(
-        <div className="fixed inset-0 z-[80] flex animate-fade-in flex-col bg-night/95">
+        <div className="fixed inset-0 z-[1300] flex animate-fade-in flex-col bg-night/95">
           <div className="flex items-center gap-2 p-4 text-white">
             <ImageIcon size={18} /><span className="flex-1 font-semibold">{photos[index].caption} · {photos[index].year}</span>
             <IconButton icon={Download} label="Télécharger" variant="glass" onClick={() => toast('Photo téléchargée (démo)')} />

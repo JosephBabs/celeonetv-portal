@@ -1,3 +1,4 @@
+import { PhotoCarousel } from './PhotoCarousel';
 import { LANGUAGE_NAMES, providerLanguage, translateText } from '@/lib/translate';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
@@ -501,30 +502,17 @@ export function PostBody({ post, clamp, onOpen }: { post: Post; clamp?: boolean;
     );
   }
   const images = post.images ?? [];
-  const shown = images.slice(0, 4);
   return (
     <>
       {post.title && <h3 className="font-display text-[17px] font-extrabold leading-snug text-ink">{post.title}</h3>}
       {post.body && <ExpandableText text={post.body} short={clamp} />}
       {post.media && <PosterGrid media={post.media} onOpen={onOpen} />}
-      {shown.length > 0 && (
-        <div className={cn('grid w-full gap-1 overflow-hidden rounded-xl', shown.length > 1 ? 'grid-cols-2' : 'grid-cols-1')}>
-          {shown.map((src, i) => (
-            <button
-              key={i}
-              type="button"
-              onClick={() => setViewer(i)}
-              className={cn('relative block overflow-hidden', shown.length === 3 && i === 0 && 'row-span-2')}
-              aria-label={`Voir l'image ${i + 1} en plein écran`}
-            >
-              <img src={src} alt="" loading="lazy" className={cn('h-full w-full object-cover transition hover:opacity-95', shown.length > 1 ? 'aspect-square' : 'max-h-[520px]')} />
-              {i === 3 && images.length > 4 && (
-                <span className="absolute inset-0 flex items-center justify-center bg-black/55 text-[28px] font-black text-white">+{images.length - 4}</span>
-              )}
-            </button>
-          ))}
-        </div>
+      {images.length === 1 && (
+        <button type="button" onClick={() => setViewer(0)} className="block w-full overflow-hidden rounded-xl" aria-label="Voir l'image en plein écran">
+          <img src={images[0]} alt="" loading="lazy" className="max-h-[560px] w-full object-cover transition hover:opacity-95" />
+        </button>
       )}
+      {images.length > 1 && <PhotoCarousel images={images} onOpen={setViewer} />}
       {viewer !== null && <ImageLightbox images={images} index={viewer} onClose={() => setViewer(null)} />}
       {post.scene && <VideoFrame scene={post.scene} onExpand={() => navigate('/social/cele-vibes')} />}
       {post.videos?.map((src, i) => <video key={src} src={src} poster={post.videoPosters?.[i] || undefined} controls preload="metadata" playsInline className="max-h-[560px] w-full rounded-xl bg-night" />)}

@@ -220,7 +220,7 @@ export function StatusViewer({ statuses, start, onClose }: { statuses: Status[];
   const name = mine ? accountName(account) : current.authorName || m.name;
 
   return createPortal(
-    <div className="fixed inset-0 z-[80] flex animate-fade-in items-center justify-center bg-night/95">
+    <div className="fixed inset-0 z-[1300] flex animate-fade-in items-center justify-center bg-night/95">
       <IconButton icon={X} label="Fermer" variant="glass" className="absolute right-4 top-4 z-10" onClick={onClose} />
       <IconButton icon={ChevronLeft} label="Précédent" variant="glass" size="lg" className="absolute left-4 top-1/2 z-10 hidden -translate-y-1/2 md:inline-flex" onClick={prev} disabled={group === 0 && index === 0} />
       <IconButton icon={ChevronRight} label="Suivant" variant="glass" size="lg" className="absolute right-4 top-1/2 z-10 hidden -translate-y-1/2 md:inline-flex" onClick={next} />
@@ -466,7 +466,7 @@ export function LiveStudio({ title, onEnd }: { title: string; onEnd: (stats: { s
   }, []);
   const fmt = `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
   return createPortal(
-    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-night">
+    <div className="fixed inset-0 z-[1300] flex items-center justify-center bg-night">
       <div className="relative h-full w-full max-w-[480px] overflow-hidden sm:h-[92vh] sm:rounded-3xl">
         <Scene variant="candles" />
         <div className="absolute inset-x-0 top-0 flex items-center gap-2 bg-gradient-to-b from-black/60 to-transparent p-4 text-white">

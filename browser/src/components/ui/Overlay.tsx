@@ -63,7 +63,7 @@ export function Modal({ open, onClose, children, title, description, className, 
   if (!open) return null;
   const width = { sm: 'max-w-sm', md: 'max-w-lg', lg: 'max-w-2xl', xl: 'max-w-4xl' }[size];
   return createPortal(
-    <div className="fixed inset-0 z-[70] flex items-end justify-center p-0 sm:items-center sm:p-6">
+    <div className="fixed inset-0 z-[1300] flex items-end justify-center p-0 sm:items-center sm:p-6">
       <div className="absolute inset-0 animate-fade-in bg-night/45 backdrop-blur-[2px]" onClick={onClose} />
       <div
         ref={panel}
@@ -97,7 +97,7 @@ export function Drawer({ open, onClose, children, side = 'left', className, titl
   useFocusReturn(open, panel);
   if (!open) return null;
   return createPortal(
-    <div className="fixed inset-0 z-[60]">
+    <div className="fixed inset-0 z-[1300]">
       <div className="absolute inset-0 animate-fade-in bg-night/40 backdrop-blur-[2px]" onClick={onClose} />
       <aside
         ref={panel}
