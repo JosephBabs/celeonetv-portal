@@ -1,3 +1,4 @@
+import { LANGUAGE_NAMES, providerLanguage, translateText } from '@/lib/translate';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
@@ -444,15 +445,46 @@ const CANVAS_MAX = 220; // same rule as the app: long text drops the coloured ba
 
 function ExpandableText({ text, short }: { text: string; short?: boolean }) {
   const [open, setOpen] = useState(false);
-  const long = text.length > LONG_TEXT || text.split(/\r?\n/).length > 6;
+  const language = useApp((st) => st.language);
+  const [translation, setTranslation] = useState<{ text: string; detected: string } | null>(null);
+  const [showTranslated, setShowTranslated] = useState(false);
+  const [translating, setTranslating] = useState(false);
+  const target = providerLanguage(language);
+  const shown = showTranslated && translation ? translation.text : text;
+  const long = shown.length > LONG_TEXT || shown.split(/\r?\n/).length > 6;
+  const sameLanguage = !!translation && translation.detected === target;
+
+  const toggleTranslation = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (showTranslated) { setShowTranslated(false); return; }
+    if (translation) { setShowTranslated(true); return; }
+    setTranslating(true);
+    try {
+      const result = await translateText(text, language);
+      setTranslation(result);
+      setShowTranslated(result.detected !== target);
+    } catch {
+      toast('Traduction indisponible pour le moment.');
+    } finally {
+      setTranslating(false);
+    }
+  };
+
   return (
     <div>
-      <p className={cn('whitespace-pre-line break-words text-[14.5px] leading-relaxed text-ink-soft', long && !open && (short ? 'line-clamp-3' : 'line-clamp-5'))}>{text}</p>
-      {long && (
-        <button type="button" onClick={(e) => { e.stopPropagation(); setOpen((v) => !v); }} className="mt-1 text-[13.5px] font-bold text-ink-muted hover:text-brand-700 hover:underline">
-          {open ? 'Voir moins' : 'Voir plus'}
-        </button>
-      )}
+      <p className={cn('whitespace-pre-line break-words text-[14.5px] leading-relaxed text-ink-soft', long && !open && (short ? 'line-clamp-3' : 'line-clamp-5'))}>{shown}</p>
+      <div className="mt-1 flex flex-wrap items-center gap-x-3">
+        {long && (
+          <button type="button" onClick={(e) => { e.stopPropagation(); setOpen((v) => !v); }} className="text-[13.5px] font-bold text-ink-muted hover:text-brand-700 hover:underline">
+            {open ? 'Voir moins' : 'Voir plus'}
+          </button>
+        )}
+        {text.trim().length > 2 && (
+          <button type="button" onClick={toggleTranslation} disabled={translating} className="text-[12.5px] font-semibold text-brand-700 hover:underline disabled:opacity-60">
+            {translating ? 'Traduction…' : sameLanguage ? `Déjà en ${LANGUAGE_NAMES[target] || target}` : showTranslated ? "Voir l'original" : 'Traduire'}
+          </button>
+        )}
+      </div>
     </div>
   );
 }
