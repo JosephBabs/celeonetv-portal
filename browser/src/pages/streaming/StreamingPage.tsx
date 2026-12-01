@@ -3,9 +3,11 @@ import { Link, Navigate, NavLink, useNavigate, useParams, useSearchParams } from
 import {
   Bell, BellRing, Bookmark, ChevronDown, ChevronLeft, Clapperboard, Compass, Download, Eye, History, House, ListMusic, Maximize2, MessageCircle,
   Monitor, Music, Pause, Play, RotateCcw, RotateCw, Send, Settings, Share2, Sparkles, Star, ThumbsUp, TriangleAlert, UserRound, Volume2, VolumeX, X, ArrowRight,
+  Lock,
 } from 'lucide-react';
+import { useApp } from '@/store/app';
 import { fmtDuration, streamCategories, type Channel, type Video } from '@/data/streaming';
-import { albumSrc, ensureSongById, ensureStreaming, ensureVideoById, isRemoteChannel, isRemoteVideo, useStreaming } from '@/services/streaming';
+import { albumSrc, ensureSongById, ensureStreaming, ensureVideoById, fetchPlayUrl, isRemoteChannel, isRemoteVideo, useStreaming } from '@/services/streaming';
 import { MediaPlayer, VideoCover, isFile } from '@/components/MediaPlayer';
 import { useVideoLike, VideoComments } from './VideoEngagement';
 
@@ -157,6 +159,21 @@ function WatchView({ video }: { video: Video }) {
   const unavailable = failures > 0;
   const [descOpen, setDescOpen] = useState(false);
   const like = useVideoLike(real ? rawVideoId(video.id) : '');
+  // Contenu payant : listé sans lien, le lien est demandé au serveur pour un compte qui y a droit.
+  const account = useApp((s) => s.account);
+  const remoteVideo = isRemoteVideo(video) ? video : null;
+  const [paidUrl, setPaidUrl] = useState<{ id: string; url: string | null } | null>(null);
+  useEffect(() => {
+    if (!remoteVideo?.locked || remoteVideo.src || !account?.remote) return;
+    const controller = new AbortController();
+    fetchPlayUrl(remoteVideo, controller.signal)
+      .then((url) => setPaidUrl({ id: remoteVideo.id, url }))
+      .catch(() => !controller.signal.aborted && setPaidUrl({ id: remoteVideo.id, url: null }));
+    return () => controller.abort();
+  }, [remoteVideo?.id, remoteVideo?.locked, remoteVideo?.src, account?.remote]);
+  const paid = paidUrl?.id === video.id ? paidUrl : null;
+  const playSources = remoteVideo?.src ? remoteVideo.sources : paid?.url ? [paid.url] : [];
+  const locked = remoteVideo?.locked && !playSources.length ? (account?.remote && !paid ? 'loading' : remoteVideo.locked) : null;
 
   useEffect(() => {
     media.watch(video.id);
@@ -187,8 +204,17 @@ function WatchView({ video }: { video: Video }) {
       <div className="min-w-0">
         <div className={cn('relative overflow-hidden bg-night sm:rounded-2xl', theater ? 'aspect-[21/9]' : 'aspect-video')}>
           {real ? (
-            video.src ? (
-              <MediaPlayer key={video.id} sources={video.sources} poster={video.thumbnail} live={video.live} title={video.title} contentId={video.live ? undefined : rawVideoId(video.id)} gateGuests />
+            playSources.length ? (
+              <MediaPlayer key={video.id} sources={playSources} poster={video.thumbnail} live={video.live} title={video.title} contentId={video.live ? undefined : rawVideoId(video.id)} gateGuests />
+            ) : locked ? (
+              <div className="relative flex h-full flex-col items-center justify-center gap-3 px-6 text-center text-white">
+                {video.thumbnail && <img src={video.thumbnail} alt="" className="absolute inset-0 h-full w-full object-cover opacity-25 blur-sm" />}
+                <span className="relative flex h-16 w-16 items-center justify-center rounded-2xl bg-white/10"><Lock size={30} /></span>
+                <p className="relative text-xl font-black">{locked === 'loading' ? 'Ouverture…' : 'Réservé aux abonnés'}</p>
+                {locked !== 'loading' && (account?.remote
+                  ? <p className="relative text-sm text-white/75">Ce contenu nécessite un abonnement Cèlè One actif.</p>
+                  : <p className="relative text-sm text-white/75"><Link to="/connexion" state={{ from: window.location.pathname + window.location.search }} className="font-bold underline">Connectez-vous</Link> avec un compte abonné pour regarder ce contenu.</p>)}
+              </div>
             ) : (
               <div className="flex h-full flex-col items-center justify-center gap-3 px-6 text-center text-white">
                 <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-white/10"><TriangleAlert size={30} /></span>

@@ -3,7 +3,7 @@ import { api, API_URL } from '@/lib/api';
 import { createStore } from '@/lib/createStore';
 import { albums as demoAlbums, channels as demoChannels, videos as demoVideos, type Album, type Channel, type MediaKind, type Video } from '@/data/streaming';
 import type { SceneVariant } from '@/data/types';
-import { useApp } from '@/store/app';
+import { appStore, useApp } from '@/store/app';
 import { dateOf, expandRow, isObj, str, stripHtml, type Raw } from './weeklyTheme';
 import { apiContentId } from '@/lib/utils';
 
@@ -113,6 +113,10 @@ export interface RemoteVideo extends Video {
   sources: string[];
   thumbnail?: string;
   channelName?: string;
+  /** « subscription » : contenu payant, listé sans lien de lecture (voir /v1/media/play). */
+  locked?: string;
+  /** Collection d'origine dans le store (videos | movies). */
+  collection?: 'videos' | 'movies';
   remote: true;
 }
 
@@ -190,6 +194,8 @@ export function toVideo(input: unknown, opts: { live?: boolean } = {}): RemoteVi
     src,
     sources,
     thumbnail: thumbnailOf(x, sources),
+    locked: str(x.locked) || undefined,
+    collection: str(x.sourceCollection) === 'movies' || /film|movie/i.test(str(x.kind)) ? 'movies' : 'videos',
     remote: true,
   };
 }
@@ -272,22 +278,31 @@ async function listPublic(type: 'videos' | 'movies' | 'songs') {
 
 let loading: Promise<void> | null = null;
 
+async function publicChannels() {
+  const res = await api.getRaw<Raw>('/v1/public/channels');
+  return Array.isArray(res.data) ? res.data.filter(isObj) : [];
+}
+
 async function loadStreaming() {
   streamStore.set({ status: 'loading' });
-  const [ch, vids, lives, songs, storeVids, storeMovies, storeSongs] = await Promise.allSettled([
-    list('/v1/channels'), list('/v1/videos'), list('/v1/live/sessions'), list('/v1/songs'),
-    listPublic('videos'), listPublic('movies'), listPublic('songs'),
+  // Sans compte, seules les listes publiques répondent (les autres renvoient 401) :
+  // le visiteur voit le catalogue gratuit, avec l'aperçu limité du lecteur.
+  const signedIn = !!appStore.get().account?.remote;
+  const none = Promise.resolve([] as Raw[]);
+  const [ch, vids, lives, songs, storeVids, storeMovies, storeSongs, pubCh] = await Promise.allSettled([
+    signedIn ? list('/v1/channels') : none, signedIn ? list('/v1/videos') : none, signedIn ? list('/v1/live/sessions') : none, signedIn ? list('/v1/songs') : none,
+    listPublic('videos'), listPublic('movies'), listPublic('songs'), publicChannels(),
   ]);
-  if ([ch, vids, lives].every((r) => r.status === 'rejected')) {
+  if ([ch, vids, lives, storeVids, storeMovies, pubCh].every((r) => r.status === 'rejected')) {
     streamStore.set({ status: 'error' });
     loading = null;
     return;
   }
   const rows = <T,>(r: PromiseSettledResult<T[]>) => (r.status === 'fulfilled' ? r.value : []);
-  const channels = rows(ch).map(toChannel).filter((c): c is RemoteChannel => !!c);
+  const channels = [...new Map([...rows(pubCh), ...rows(ch)].map(toChannel).filter((c): c is RemoteChannel => !!c).map((c) => [c.id, c])).values()];
   const liveVideos = rows(lives).map((l) => toVideo(l, { live: true })).filter((v): v is RemoteVideo => !!v && !!v.live);
   // Les fiches du store passent après : à identifiant égal, elles remplacent l'ancienne ligne (hlsUrl, miniature à jour).
-  const videos = [...liveVideos, ...[...rows(vids), ...rows(storeVids), ...rows(storeMovies)].map((v) => toVideo(v)).filter((v): v is RemoteVideo => !!v)];
+  const videos = [...liveVideos, ...[...rows(vids), ...rows(storeVids), ...rows(storeMovies)].map((v) => toVideo(v)).filter((v): v is RemoteVideo => !!v && (signedIn || !v.locked))];
 
   // Chaîne en direct avec un lien de flux : elle devient une vidéo « EN DIRECT ».
   for (const c of channels) if (c.live && c.streamUrl && !videos.some((v) => v.live && v.channelId === c.id)) {
@@ -303,9 +318,21 @@ async function loadStreaming() {
   streamStore.set({ status: 'ready', channels, videos: unique, albums: toAlbums(dedupeSongs([...rows(songs), ...rows(storeSongs)])) });
 }
 
+let loadedSignedIn: boolean | null = null;
 export function ensureStreaming() {
+  // Connexion / déconnexion : le catalogue change (contenus réservés aux comptes).
+  const signedIn = !!appStore.get().account?.remote;
+  if (loading && loadedSignedIn !== signedIn) loading = null;
+  loadedSignedIn = signedIn;
   if (!loading) loading = loadStreaming();
   return loading;
+}
+
+/** Lien de lecture d'un contenu payant, pour un compte qui y a droit (402 sinon). */
+export async function fetchPlayUrl(video: RemoteVideo, signal?: AbortSignal): Promise<string | null> {
+  const res = await api.getRaw<Raw>(`/v1/media/play/${video.collection || 'videos'}/${encodeURIComponent(apiContentId(video.id))}`, undefined, signal);
+  const data = isObj(res.data) ? res.data : {};
+  return data.playable && typeof data.url === 'string' ? absolute(data.url) || data.url : null;
 }
 
 async function fetchPublicMedia(type: 'videos' | 'songs', id: string, signal?: AbortSignal): Promise<unknown> {
@@ -355,7 +382,7 @@ export function useStreaming() {
   const state = streamStore.use((s) => s);
   useEffect(() => {
     if (remote) void ensureStreaming();
-  }, [remote]);
+  }, [remote, accountRemote]);
   const channels: Channel[] = remote ? state.channels : demoChannels;
   const videos: Video[] = remote ? state.videos : demoVideos;
   const albums: Album[] = remote ? state.albums : demoAlbums;
