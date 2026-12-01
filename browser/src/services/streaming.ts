@@ -199,6 +199,13 @@ export interface RemoteAlbum extends Album {
   srcs: Record<string, string>;
 }
 
+/** Un même titre peut venir de /v1/songs et du store : on garde la dernière fiche. */
+function dedupeSongs(rows: Raw[]) {
+  const map = new Map<string, Raw>();
+  for (const r of rows) { const x = rowOf(r); map.set(apiContentId(idOf(x)) || String(map.size), r); }
+  return [...map.values()];
+}
+
 /** Titres musicaux (/v1/songs) regroupés par album ; seuls ceux qui ont un fichier audio sont gardés. */
 function toAlbums(rows: Raw[]): RemoteAlbum[] {
   const map = new Map<string, RemoteAlbum>();
@@ -248,11 +255,29 @@ async function list(path: string) {
   return rows;
 }
 
+/** Catalogue du store (firebase_documents) : contenus publiés depuis Creator Studio, films compris — ce que lit l'app mobile. */
+async function listPublic(type: 'videos' | 'movies' | 'songs') {
+  const rows: Raw[] = [];
+  let cursor: string | undefined;
+  for (let i = 0; i < 10; i++) {
+    const res = await api.getRaw<Raw>(`/v1/public/media/${type}`, { limit: 100, cursor });
+    const data = Array.isArray(res.data) ? res.data.filter(isObj) : [];
+    rows.push(...data.map((d) => (type === 'movies' ? { kind: 'film', ...d } : d)));
+    const next = isObj(res.meta) && typeof res.meta.next_cursor === 'string' ? res.meta.next_cursor : null;
+    if (!next) break;
+    cursor = next;
+  }
+  return rows;
+}
+
 let loading: Promise<void> | null = null;
 
 async function loadStreaming() {
   streamStore.set({ status: 'loading' });
-  const [ch, vids, lives, songs] = await Promise.allSettled([list('/v1/channels'), list('/v1/videos'), list('/v1/live/sessions'), list('/v1/songs')]);
+  const [ch, vids, lives, songs, storeVids, storeMovies, storeSongs] = await Promise.allSettled([
+    list('/v1/channels'), list('/v1/videos'), list('/v1/live/sessions'), list('/v1/songs'),
+    listPublic('videos'), listPublic('movies'), listPublic('songs'),
+  ]);
   if ([ch, vids, lives].every((r) => r.status === 'rejected')) {
     streamStore.set({ status: 'error' });
     loading = null;
@@ -261,7 +286,8 @@ async function loadStreaming() {
   const rows = <T,>(r: PromiseSettledResult<T[]>) => (r.status === 'fulfilled' ? r.value : []);
   const channels = rows(ch).map(toChannel).filter((c): c is RemoteChannel => !!c);
   const liveVideos = rows(lives).map((l) => toVideo(l, { live: true })).filter((v): v is RemoteVideo => !!v && !!v.live);
-  const videos = [...liveVideos, ...rows(vids).map((v) => toVideo(v)).filter((v): v is RemoteVideo => !!v)];
+  // Les fiches du store passent après : à identifiant égal, elles remplacent l'ancienne ligne (hlsUrl, miniature à jour).
+  const videos = [...liveVideos, ...[...rows(vids), ...rows(storeVids), ...rows(storeMovies)].map((v) => toVideo(v)).filter((v): v is RemoteVideo => !!v)];
 
   // Chaîne en direct avec un lien de flux : elle devient une vidéo « EN DIRECT ».
   for (const c of channels) if (c.live && c.streamUrl && !videos.some((v) => v.live && v.channelId === c.id)) {
@@ -274,7 +300,7 @@ async function loadStreaming() {
   for (const c of channels) c.live = c.live || videos.some((v) => v.live && v.channelId === c.id);
   const unique = [...new Map(videos.map((v) => [v.id, v])).values()];
   unique.sort((a, b) => Number(!!b.live) - Number(!!a.live) || b.publishedAt.localeCompare(a.publishedAt));
-  streamStore.set({ status: 'ready', channels, videos: unique, albums: toAlbums(rows(songs)) });
+  streamStore.set({ status: 'ready', channels, videos: unique, albums: toAlbums(dedupeSongs([...rows(songs), ...rows(storeSongs)])) });
 }
 
 export function ensureStreaming() {
