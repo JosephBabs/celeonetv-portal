@@ -7,6 +7,7 @@ import {
 import { fmtDuration, streamCategories, type Channel, type Video } from '@/data/streaming';
 import { albumSrc, ensureSongById, ensureStreaming, ensureVideoById, isRemoteChannel, isRemoteVideo, officialChannel, useStreaming } from '@/services/streaming';
 import { MediaPlayer, VideoCover, isFile } from '@/components/MediaPlayer';
+import { useVideoLike, VideoComments } from './VideoEngagement';
 
 /** Catalog id from the web id ("api-<id>" / "api-live-<id>"). */
 const rawVideoId = (id: string) => id.replace(/^api-(?:live-)?/, '');
@@ -154,6 +155,8 @@ function WatchView({ video }: { video: Video }) {
   const [retrying, setRetrying] = useState(false);
   const [progress, setProgress] = useState(0);
   const unavailable = failures > 0;
+  const [descOpen, setDescOpen] = useState(false);
+  const like = useVideoLike(real ? rawVideoId(video.id) : '');
 
   useEffect(() => {
     media.watch(video.id);
@@ -239,42 +242,57 @@ function WatchView({ video }: { video: Video }) {
           )}
         </div>
 
-        <div className="space-y-4 px-4 pt-4 sm:px-0">
-          <div>
-            <h1 className="text-[24px] font-black leading-tight">{video.title}</h1>
-            <p className="text-sm text-ink-muted">{[video.views > 0 && `${compactNumber(video.views)} vues`, video.live ? 'En direct' : timeAgo(video.publishedAt)].filter(Boolean).join(' · ')}</p>
-          </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <Link to={`/streaming/${ch.id}`} className="flex min-w-0 flex-1 items-center gap-3">
-              {isRemoteChannel(ch) && ch.avatar ? <ChannelAvatar c={ch} className="h-11 w-11 shrink-0" /> : <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white ring-1 ring-line"><LogoMark className="h-8 w-8" /></span>}
-              <span className="min-w-0">
-                <span className="block truncate font-bold">{ch.name}</span>
-                {ch.subscribers + (subscribed ? 1 : 0) > 0 && <span className="block text-xs text-ink-muted">{compactNumber(ch.subscribers + (subscribed ? 1 : 0))} abonnés</span>}
-              </span>
-            </Link>
-            <Button icon={subscribed ? BellRing : Bell} variant={subscribed ? 'soft' : 'primary'} onClick={() => toast(media.toggle('subscriptions', ch.id) ? `Abonné à ${ch.name}` : 'Abonnement annulé')}>
-              {subscribed ? 'Abonné' : "S'abonner"}
-            </Button>
-          </div>
-          <div className="grid grid-cols-5 gap-2">
-            {actions.map((a) => (
-              <button key={a.label} onClick={a.run} aria-pressed={a.on} className={cn('flex flex-col items-center gap-1 rounded-xl border py-2.5 text-[11.5px] font-semibold transition', a.on ? 'border-brand-300 bg-mint-100 text-brand-800' : 'border-line bg-surface hover:bg-surface-sunken')}>
-                <a.icon size={19} className={cn(a.on && 'fill-brand-600/20')} /> {a.label}
+        {/* YouTube-style details: title, channel + subscribe, pill actions, description, comments. */}
+        <div className="px-4 pt-3 sm:px-0">
+          <h1 className="text-[20px] font-black leading-snug text-ink sm:text-[22px]">{video.title}</h1>
+          <div className="mt-3 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex min-w-0 items-center gap-3">
+              <Link to={`/streaming/${ch.id}`} className="flex min-w-0 items-center gap-3">
+                {isRemoteChannel(ch) && ch.avatar ? <ChannelAvatar c={ch} className="h-10 w-10 shrink-0" /> : <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white ring-1 ring-line"><LogoMark className="h-7 w-7" /></span>}
+                <span className="min-w-0">
+                  <span className="block truncate text-[15px] font-bold text-ink">{ch.name}</span>
+                  <span className="block text-[12px] text-ink-muted">{ch.subscribers + (subscribed ? 1 : 0) > 0 ? `${compactNumber(ch.subscribers + (subscribed ? 1 : 0))} abonnés` : 'Chaîne Cèlè One'}</span>
+                </span>
+              </Link>
+              <button
+                onClick={() => toast(media.toggle('subscriptions', ch.id) ? `Abonné à ${ch.name}` : 'Abonnement annulé')}
+                className={cn('ml-2 flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2 text-[14px] font-bold transition', subscribed ? 'bg-surface-sunken text-ink hover:bg-line' : 'bg-ink text-white hover:bg-ink-soft')}
+              >
+                {subscribed ? <BellRing size={16} /> : <Bell size={16} />} {subscribed ? 'Abonné' : "S'abonner"}
               </button>
-            ))}
+            </div>
+            <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              <button
+                onClick={async () => {
+                  if (real && like.signedIn) { await like.toggle(); return; }
+                  if (real && !like.signedIn) { navigate('/connexion', { state: { from: window.location.pathname + window.location.search } }); return; }
+                  toast(media.toggle('liked', video.id) ? 'Vous aimez cette vidéo' : 'Mention retirée');
+                }}
+                aria-pressed={real ? like.liked : liked}
+                className={cn('flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-[14px] font-bold transition', (real ? like.liked : liked) ? 'bg-ink text-white' : 'bg-surface-sunken text-ink hover:bg-line')}
+              >
+                <ThumbsUp size={17} className={cn((real ? like.liked : liked) && 'fill-white')} />
+                {real ? (like.count > 0 ? compactNumber(like.count) : 'J’aime') : 'J’aime'}
+              </button>
+              {actions.filter((a) => a.label !== 'J’aime').map((a) => (
+                <button key={a.label} onClick={a.run} aria-pressed={a.on} className={cn('flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-[14px] font-bold transition', a.on ? 'bg-mint-100 text-brand-800' : 'bg-surface-sunken text-ink hover:bg-line')}>
+                  <a.icon size={17} /> {a.label}
+                </button>
+              ))}
+            </div>
           </div>
-          <button onClick={() => setCreator(true)} className="flex w-full items-center gap-4 rounded-2xl border border-brand-200 bg-mint-50 p-4 text-left transition hover:bg-mint-100">
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-mint-100 text-brand-700"><Sparkles size={22} /></span>
-            <span className="flex-1">
-              <span className="block font-bold">Devenir créateur</span>
-              <span className="block text-sm text-ink-muted">Demandez l'accès pour publier musiques, films, vidéos et podcasts.</span>
-            </span>
-            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-brand-700 text-white"><ArrowRight size={18} /></span>
-          </button>
-          <div className="rounded-2xl bg-surface-sunken p-4 text-sm text-ink-soft">
-            <Chip tone="mint" className={cn(video.description && 'mb-2')}>{video.category}</Chip>
-            {video.description && <p className="whitespace-pre-line">{video.description}</p>}
+
+          <div className="mt-3 rounded-xl bg-surface-sunken p-3 text-[14px] text-ink">
+            <p className="font-bold">{[video.views > 0 && `${compactNumber(video.views)} vues`, video.live ? 'En direct' : timeAgo(video.publishedAt)].filter(Boolean).join('  ·  ')} {video.category && <span className="ml-1 font-semibold text-brand-700">#{video.category}</span>}</p>
+            {video.description ? (
+              <>
+                <p className={cn('mt-1 whitespace-pre-line break-words text-ink-soft', !descOpen && 'line-clamp-3')}>{video.description}</p>
+                {video.description.length > 160 && <button onClick={() => setDescOpen((v) => !v)} className="mt-1 font-bold text-ink">{descOpen ? 'Moins' : '…plus'}</button>}
+              </>
+            ) : null}
           </div>
+
+          {real && !video.live && <div className="mt-6"><VideoComments contentId={rawVideoId(video.id)} /></div>}
         </div>
       </div>
 
@@ -283,6 +301,10 @@ function WatchView({ video }: { video: Video }) {
           <>
             {suggestions.length > 0 && <p className="font-extrabold">À suivre</p>}
             {suggestions.map((v) => <VideoThumb key={v.id} v={v} compact />)}
+            <button onClick={() => setCreator(true)} className="mt-2 flex w-full items-center gap-3 rounded-2xl border border-brand-200 bg-mint-50 p-3 text-left transition hover:bg-mint-100">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-mint-100 text-brand-700"><Sparkles size={18} /></span>
+              <span className="flex-1"><span className="block text-[14px] font-bold">Devenir créateur</span><span className="block text-[12px] text-ink-muted">Publiez musiques, films, vidéos et podcasts.</span></span>
+            </button>
           </>
         )}
       </aside>
