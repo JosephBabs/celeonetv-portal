@@ -186,6 +186,7 @@ export function toPost(input: unknown, kind: PostKind): Post | null {
     commentsCount: num(x.comments_count, x.commentCount, metrics.comments, x.comments),
     likedByMe: !!myUid && likedBy.includes(myUid),
     remote: true,
+    category: category || undefined,
     pinned: x.isPinned === true || x.pinned === true,
     priorityScore,
     author: {
@@ -246,7 +247,7 @@ function syncMyReactions(posts: Post[]) {
 }
 
 async function fetchPage(source: FeedSource, cursor: string | null, signal?: AbortSignal): Promise<Page> {
-  if (!appStore.get().account?.remote) {
+  if (source === 'accueil' || !appStore.get().account?.remote) {
     const response = await fetch(`/api/public/posts?limit=50&sort=createdAtMs&direction=desc${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`, {
       headers: { Accept: 'application/json' },
       signal,
@@ -258,13 +259,6 @@ async function fetchPage(source: FeedSource, cursor: string | null, signal?: Abo
     return { items: pickItems(payload), next: page.has_more === true || (isObj(payload) && payload.hasMore === true) ? next : null };
   }
 
-  if (source === 'accueil') {
-    // Publications officielles (administration, pages) : /v1/posts, pagination dans meta.page.
-    const res = await api.getRaw<Raw>('/v1/posts', { limit: 12, sort: 'createdAtMs', direction: 'desc', cursor: cursor ?? undefined }, signal);
-    const page = isObj(res.meta) && isObj(res.meta.page) ? res.meta.page : {};
-    const next = page.has_more === true && typeof page.next_cursor === 'string' ? page.next_cursor : null;
-    return { items: pickItems(res.data), next };
-  }
   // Fil communautaire personnalisé (amis, pages suivies) : /v1/feed.
   const res = await api.getRaw<Raw>('/v1/feed', { limit: 12, cursor: cursor ?? undefined }, signal);
   let items = pickItems(res.data);

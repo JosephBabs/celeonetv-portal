@@ -61,6 +61,8 @@ export interface Post {
   pinned?: boolean;
   /** Mobile home feed ranking score, used before the publication timestamp. */
   priorityScore?: number;
+  /** Raw API category (news, announcements, reforms, decisions…) for the home rows. */
+  category?: string;
   scheduledFor?: string;
   likes: number;
   shares: number;

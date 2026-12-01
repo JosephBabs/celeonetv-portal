@@ -10,6 +10,7 @@ import type { Post, PostKind } from '@/data/types';
 import { useApp } from '@/store/app';
 import { ui } from '@/store/ui';
 import { PostCard, PostDetailModal } from '@/components/feed/PostCard';
+import { HomeRails } from './HomeRails';
 import { RemoteFeed } from '@/components/feed/RemoteFeed';
 import { LiveRail } from '@/components/live/LiveRail';
 import { QuickAccessGrid } from '@/layout/RightRail';
@@ -254,7 +255,9 @@ export function HomePage() {
             <ChevronRight size={16} className="ml-auto" />
           </Link>
         )}
-        {remote ? (
+        {remote && tab === 'actualites' ? (
+          <HomeRails onOpen={setOpenPost} />
+        ) : remote ? (
           <RemoteFeed
             source="accueil"
             onOpen={setOpenPost}
