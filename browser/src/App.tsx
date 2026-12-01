@@ -47,6 +47,13 @@ const EventsPage = page(() => import('@/pages/agenda/AgendaPages'), 'EventsPage'
 const ProfilePage = page(() => import('@/pages/profil/ProfilePages'), 'ProfilePage');
 const SettingsPage = page(() => import('@/pages/profil/ProfilePages'), 'SettingsPage');
 const MenuRouter = lazy(() => import('@/pages/menu/MenuRouter'));
+const TvLivePage = page(() => import('@/pages/tv/TvLivePage'), 'TvLivePage');
+const DocumentationPage = page(() => import('@/pages/info/InfoPages'), 'DocumentationPage');
+const PrivacyPage = page(() => import('@/pages/info/InfoPages'), 'PrivacyPage');
+const ChildSafetyPage = page(() => import('@/pages/info/InfoPages'), 'ChildSafetyPage');
+const AccountDeletionPage = page(() => import('@/pages/info/InfoPages'), 'AccountDeletionPage');
+const CreatorRequestPage = page(() => import('@/pages/info/InfoPages'), 'CreatorRequestPage');
+const DonatePage = page(() => import('@/pages/info/InfoPages'), 'DonatePage');
 
 function ThemeSync() {
   const theme = useSettings((s) => s.theme);
@@ -132,6 +139,15 @@ export default function App() {
           <Route path="/menu/gps-paroisses" element={<Navigate to="/carte-paroisses" replace />} />
           <Route path="/diagnostic-api" element={<DiagnosticPage />} />
           <Route path="/menu/:group/:item" element={<MenuRouter />} />
+          {/* Live TV share links + public information pages (new design). */}
+          <Route path="/tv/:channelId" element={<TvLivePage />} />
+          <Route path="/documentation" element={<DocumentationPage />} />
+          <Route path="/app/privacy" element={<PrivacyPage />} />
+          <Route path="/privacy" element={<Navigate to="/app/privacy" replace />} />
+          <Route path="/app/child-safety-standards" element={<ChildSafetyPage />} />
+          <Route path="/account/request_delete" element={<AccountDeletionPage />} />
+          <Route path="/creator/request" element={<CreatorRequestPage />} />
+          <Route path="/donate" element={<DonatePage />} />
           <Route path="*" element={<ComingSoonPage />} />
         </Route>
       </Routes>

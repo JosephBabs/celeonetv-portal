@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import { Play, RotateCcw, TriangleAlert } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { LogoMark } from '@/components/ui/Logo';
 import { cn } from '@/lib/utils';
+import { API_URL } from '@/lib/api';
+import { useApp } from '@/store/app';
 
 /** Lien YouTube / Vimeo / Facebook → adresse d'intégration ; null pour un fichier ou un flux direct. */
 export function embedUrl(src: string, autoplay = true): string | null {
@@ -77,7 +80,46 @@ const STALL_MS = 20000;
  * Un lien en erreur passe au suivant ; un lien lent aussi (20 s) s'il en reste un autre. Le dernier lien n'est jamais
  * abandonné pour lenteur : certains fichiers doivent être en grande partie téléchargés avant de démarrer.
  */
-export function MediaPlayer({ sources, poster, live, title, className }: { sources: string[]; poster?: string; live?: boolean; title: string; className?: string }) {
+const GUEST_PREVIEW_SECONDS = 20;
+const VIEWER_KEY = 'celeone.viewerId';
+
+function viewerId() {
+  try {
+    let id = localStorage.getItem(VIEWER_KEY);
+    if (!id) { id = `w${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`; localStorage.setItem(VIEWER_KEY, id); }
+    return id;
+  } catch {
+    return `w${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
+  }
+}
+
+/** Counts one web view (guests included) once the video has really played 3 s. */
+function countWebView(contentId: string) {
+  const body = JSON.stringify({ viewerId: viewerId() });
+  const post = (collection: string) => fetch(`${API_URL}/v1/public/media/${collection}/${encodeURIComponent(contentId)}/view`, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body });
+  void post('videos').then((r) => (r.status === 404 ? post('movies') : r)).catch(() => undefined);
+}
+
+export function MediaPlayer({ sources, poster, live, title, className, contentId, gateGuests }: {
+  sources: string[]; poster?: string; live?: boolean; title: string; className?: string;
+  /** Catalog id: enables view counting (signed-in and guest). */
+  contentId?: string;
+  /** Free catalog videos: visitors without an account watch a 20 s preview. */
+  gateGuests?: boolean;
+}) {
+  const account = useApp((st) => st.account);
+  const location = useLocation();
+  const [previewOver, setPreviewOver] = useState(false);
+  const countedRef = useRef(false);
+  const guestLimited = !!gateGuests && !account && !live;
+  const onTimeUpdate = (e: React.SyntheticEvent<HTMLVideoElement>) => {
+    const t = e.currentTarget.currentTime;
+    if (contentId && !countedRef.current && t >= 3) { countedRef.current = true; countWebView(contentId); }
+    if (guestLimited && t >= GUEST_PREVIEW_SECONDS && !previewOver) {
+      e.currentTarget.pause();
+      setPreviewOver(true);
+    }
+  };
   const [started, setStarted] = useState(false);
   const [index, setIndex] = useState(0);
   const [failed, setFailed] = useState(false);
@@ -123,7 +165,13 @@ export function MediaPlayer({ sources, poster, live, title, className }: { sourc
         .then(({ default: Hls }) => {
           if (cancelled) return;
           if (!Hls.isSupported()) return next();
-          const hls = new Hls({ lowLatencyMode: !!live });
+          // Live: play continuously even when late (no catch-up jumps or speed
+          // changes); the server keeps a 10-minute window. VOD: adaptive.
+          const hls = new Hls(
+            live
+              ? { lowLatencyMode: false, liveSyncDurationCount: 3, liveMaxLatencyDurationCount: Infinity, maxLiveSyncPlaybackRate: 1, backBufferLength: 120 }
+              : { backBufferLength: 60, capLevelToPlayerSize: true },
+          );
           hls.on(Hls.Events.ERROR, (_e, data) => data.fatal && !cancelled && next());
           hls.on(Hls.Events.MANIFEST_PARSED, () => void el.play().catch(() => undefined));
           hls.loadSource(src);
@@ -177,9 +225,24 @@ export function MediaPlayer({ sources, poster, live, title, className }: { sourc
         playsInline
         autoPlay
         onError={(e) => e.currentTarget.currentSrc && next()}
+        onTimeUpdate={onTimeUpdate}
+        onPlay={(e) => { if (previewOver) e.currentTarget.pause(); }}
         className="h-full w-full object-contain"
         aria-label={title}
       />
+      {previewOver && (
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-night/85 px-6 text-center text-white backdrop-blur-sm">
+          <p className="text-[20px] font-black">Continuez à regarder gratuitement</p>
+          <p className="max-w-sm text-sm text-white/75">L'aperçu de {GUEST_PREVIEW_SECONDS} secondes est terminé. Créez un compte Cèlè One gratuit ou connectez-vous pour voir la suite.</p>
+          <div className="flex flex-wrap justify-center gap-2">
+            <Button to="/inscription">Créer un compte</Button>
+            <Link to="/connexion" state={{ from: location.pathname + location.search }} className="inline-flex items-center rounded-xl border border-white/30 px-4 py-2 text-sm font-bold text-white hover:bg-white/10">Se connecter</Link>
+          </div>
+        </div>
+      )}
+      {guestLimited && !previewOver && !waiting && (
+        <span className="pointer-events-none absolute right-3 top-3 rounded-md bg-black/55 px-2 py-1 text-[11px] font-bold text-white">Aperçu {GUEST_PREVIEW_SECONDS} s</span>
+      )}
       {waiting && (
         <span className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-3 text-white">
           <span className="h-12 w-12 animate-spin rounded-full border-4 border-white/25 border-t-white" />

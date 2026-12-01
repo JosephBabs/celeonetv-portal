@@ -7,6 +7,9 @@ import {
 import { fmtDuration, streamCategories, type Channel, type Video } from '@/data/streaming';
 import { albumSrc, ensureSongById, ensureStreaming, ensureVideoById, isRemoteChannel, isRemoteVideo, officialChannel, useStreaming } from '@/services/streaming';
 import { MediaPlayer, VideoCover, isFile } from '@/components/MediaPlayer';
+
+/** Catalog id from the web id ("api-<id>" / "api-live-<id>"). */
+const rawVideoId = (id: string) => id.replace(/^api-(?:live-)?/, '');
 import { getMember } from '@/data/members';
 import { media, useMedia } from '@/store/media';
 import { player, usePlayer } from '@/store/library';
@@ -182,7 +185,7 @@ function WatchView({ video }: { video: Video }) {
         <div className={cn('relative overflow-hidden bg-night sm:rounded-2xl', theater ? 'aspect-[21/9]' : 'aspect-video')}>
           {real ? (
             video.src ? (
-              <MediaPlayer key={video.id} sources={video.sources} poster={video.thumbnail} live={video.live} title={video.title} />
+              <MediaPlayer key={video.id} sources={video.sources} poster={video.thumbnail} live={video.live} title={video.title} contentId={video.live ? undefined : rawVideoId(video.id)} gateGuests={!video.live} />
             ) : (
               <div className="flex h-full flex-col items-center justify-center gap-3 px-6 text-center text-white">
                 <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-white/10"><TriangleAlert size={30} /></span>
@@ -361,7 +364,7 @@ function WatchViewHero({ video }: { video: Video }) {
   return (
     <div className="aspect-video overflow-hidden rounded-2xl bg-night">
       {real ? (
-        video.src ? <MediaPlayer key={video.id} sources={video.sources} poster={video.thumbnail} live={video.live} title={video.title} /> : (
+        video.src ? <MediaPlayer key={video.id} sources={video.sources} poster={video.thumbnail} live={video.live} title={video.title} contentId={video.live ? undefined : rawVideoId(video.id)} gateGuests={!video.live} /> : (
           <div className="flex h-full flex-col items-center justify-center gap-2 text-center text-white"><p className="text-xl font-black">Lecture indisponible</p><p className="text-sm text-white/70">Le direct n’a pas encore commencé.</p></div>
         )
       ) : failures > 0 ? (

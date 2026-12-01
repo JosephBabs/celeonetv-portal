@@ -36,48 +36,41 @@ export const bibleLanguages: { id: BibleLang; label: string; short: string }[] =
   { id: 'fr', label: 'Français', short: 'FR' },
   { id: 'en', label: 'English', short: 'EN' },
   { id: 'yo', label: 'Yoruba', short: 'YO' },
-  { id: 'goun', label: 'Goun', short: 'GN' },
+  { id: 'goun', label: 'Fon / Goun', short: 'FON' },
 ];
 
 export function getBook(slug: string) {
   return bibleBooks.find((b) => b.slug === slug);
 }
 
-/* ───────── Texte de démonstration (généré, déterministe) ───────── */
-
-const frStarts = ['Heureux celui qui', 'Le Seigneur', 'Voici, le peuple', 'Dans la lumière, celui qui', 'Que la paix', 'Car la parole', 'Ainsi, mes frères, celui qui', 'Au matin, le serviteur'];
-const frMiddles = ['marche dans la droiture', 'garde la promesse', 'cherche la sagesse', 'écoute avec un cœur humble', 'demeure fidèle', 'se tient dans la prière', 'partage le pain', 'chante la louange'];
-const frEnds = ['et trouve le repos.', 'jusqu’à la fin des temps.', 'au milieu de l’assemblée.', 'comme une source qui ne tarit pas.', 'car sa bonté est grande.', 'et la joie remplit sa maison.', 'devant toutes les nations.', 'dans la paix du soir.'];
-const enStarts = ['Blessed is the one who', 'The Lord', 'Behold, the people', 'In the light, the one who', 'May peace', 'For the word', 'So, brothers, the one who', 'In the morning, the servant'];
-const enMiddles = ['walks in uprightness', 'keeps the promise', 'seeks wisdom', 'listens with a humble heart', 'remains faithful', 'stands in prayer', 'shares the bread', 'sings praise'];
-const enEnds = ['and finds rest.', 'until the end of days.', 'in the midst of the assembly.', 'like a spring that never fails.', 'for his kindness is great.', 'and joy fills the house.', 'before all the nations.', 'in the peace of the evening.'];
-
-function seed(...parts: (string | number)[]) {
-  let h = 2166136261;
-  for (const ch of parts.join('|')) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
-  return Math.abs(h);
-}
-
-/** Nombre de versets (fictif mais stable) d'un chapitre. */
-export function verseCount(book: string, chapter: number) {
-  return 10 + (seed(book, chapter) % 21);
-}
-
-/**
- * Renvoie les versets d'un chapitre. Démo : le texte est généré.
- * L'anglais n'existe que pour le Nouveau Testament, le yoruba et le goun ne sont pas encore disponibles,
- * afin d'illustrer l'état « chapitre indisponible dans cette langue ».
+/* ───────── Texte biblique réel ─────────
+ * Même source que l'application mobile (Louis Segond 1910, KJV, Bíbélì Mímọ́
+ * yoruba, Biblu fon/goun), découpée par livre dans /public/bible/<langue>/<livre>.json
+ * (tableau de chapitres, chacun un tableau de versets). Chargé à la demande et
+ * gardé en mémoire : un seul petit fichier par livre consulté.
  */
-export function getChapter(bookSlug: string, chapter: number, lang: BibleLang): string[] | null {
+const bookCache = new Map<string, Promise<string[][] | null>>();
+
+export function loadBook(bookSlug: string, lang: BibleLang): Promise<string[][] | null> {
+  const key = `${lang}/${bookSlug}`;
+  let pending = bookCache.get(key);
+  if (!pending) {
+    pending = fetch(`/bible/${lang}/${encodeURIComponent(bookSlug)}.json`)
+      .then((r) => (r.ok ? (r.json() as Promise<string[][]>) : null))
+      .catch(() => null);
+    bookCache.set(key, pending);
+    void pending.then((v) => { if (!v) bookCache.delete(key); });
+  }
+  return pending;
+}
+
+/** Versets d'un chapitre (null si indisponible dans cette langue). */
+export async function getChapter(bookSlug: string, chapter: number, lang: BibleLang): Promise<string[] | null> {
   const book = getBook(bookSlug);
   if (!book || chapter < 1 || chapter > book.chapters) return null;
-  if (lang === 'yo' || lang === 'goun') return null;
-  if (lang === 'en' && book.testament === 'ancien') return null;
-  const [s, m, e] = lang === 'en' ? [enStarts, enMiddles, enEnds] : [frStarts, frMiddles, frEnds];
-  return Array.from({ length: verseCount(bookSlug, chapter) }, (_, i) => {
-    const k = seed(bookSlug, chapter, i);
-    return `${s[k % s.length]} ${m[(k >> 3) % m.length]} ${e[(k >> 6) % e.length]}`;
-  });
+  const chapters = await loadBook(bookSlug, lang);
+  const verses = chapters?.[chapter - 1];
+  return verses && verses.length ? verses.filter((v) => typeof v === 'string') : null;
 }
 
 export function nextChapter(slug: string, chapter: number): { slug: string; chapter: number } | null {

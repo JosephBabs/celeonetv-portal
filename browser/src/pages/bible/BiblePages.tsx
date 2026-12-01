@@ -140,7 +140,18 @@ export function BibleChapterPage() {
   const bookmarks = useLibrary((s) => s.bibleBookmarks);
   const book = getBook(livre);
   const chapter = Number(chapitre);
-  const verses = useMemo(() => getChapter(livre, chapter, lang), [livre, chapter, lang]);
+  const [verses, setVerses] = useState<string[] | null>(null);
+  const [loadingVerses, setLoadingVerses] = useState(true);
+  useEffect(() => {
+    let cancelled = false;
+    setLoadingVerses(true);
+    void getChapter(livre, chapter, lang).then((v) => {
+      if (cancelled) return;
+      setVerses(v);
+      setLoadingVerses(false);
+    });
+    return () => { cancelled = true; };
+  }, [livre, chapter, lang]);
   const [selected, setSelected] = useState<number[]>([]);
   const ref = `${livre}/${chapter}`;
   const marked = bookmarks.includes(ref);
@@ -178,7 +189,11 @@ export function BibleChapterPage() {
         </div>
       </div>
 
-      {!verses ? (
+      {loadingVerses ? (
+        <div className="card space-y-3 rounded-3xl px-5 py-6 sm:px-10 sm:py-8">
+          {[92, 84, 96, 70, 88, 78].map((w, i) => <div key={i} className="h-4 animate-pulse rounded bg-surface-sunken" style={{ width: `${w}%` }} />)}
+        </div>
+      ) : !verses ? (
         <div className="card rounded-3xl">
           <EmptyState
             icon={Languages}
@@ -186,7 +201,7 @@ export function BibleChapterPage() {
             text="Vous pouvez le lire dans une autre langue en attendant."
             action={
               <div className="flex flex-wrap justify-center gap-2">
-                {bibleLanguages.filter((l) => l.id !== lang && getChapter(livre, chapter, l.id)).map((l) => (
+                {bibleLanguages.filter((l) => l.id !== lang).map((l) => (
                   <Button key={l.id} variant="soft" onClick={() => library.setBibleLang(l.id as BibleLang)}>Lire en {l.label}</Button>
                 ))}
               </div>
@@ -195,7 +210,6 @@ export function BibleChapterPage() {
         </div>
       ) : (
         <article className="card rounded-3xl px-5 py-6 sm:px-10 sm:py-8">
-          <p className="mb-5 rounded-xl bg-gold-50 px-3 py-2 text-xs text-gold-700">Texte de démonstration — la traduction officielle sera intégrée ici.</p>
           <div className="space-y-1">
             {verses.map((v, i) => {
               const n = i + 1;

@@ -386,7 +386,8 @@ function isSocialCrawler(request: Request) {
 
 function usesMobileWeb(pathname: string) {
   return pathname === "/"
-    || /^\/(?:accueil|market|social|notifications|discussions|documents|cantiques|bible|jeunesse|streaming|radio|carte-paroisses|agenda|evenements|profil|menu|connexion|inscription|diagnostic-api|posts?|reels|live|videos|movies|songs|hymns|themes|weekly-themes|weekly-programs|spiritual-program|parishes)(?:\/|$)/.test(pathname)
+    || /^\/(?:accueil|market|social|notifications|discussions|documents|cantiques|bible|jeunesse|streaming|radio|carte-paroisses|agenda|evenements|profil|menu|connexion|inscription|diagnostic-api|posts?|reels|live|videos|movies|songs|hymns|themes|weekly-themes|weekly-programs|spiritual-program|parishes|tv|documentation|privacy|donate)(?:\/|$)/.test(pathname)
+    || /^\/(?:app\/(?:privacy|child-safety-standards)|account\/request_delete|creator\/request)\/?$/.test(pathname)
     || /^\/[^/]+\/live\/?$/.test(pathname);
 }
 
