@@ -5,6 +5,22 @@ import { useRemoteFeed } from '@/services/feed';
 import { api } from '@/lib/api';
 import type { Post } from '@/data/types';
 import { cn } from '@/lib/utils';
+import { PostCard } from '@/components/feed/PostCard';
+
+/** Laptop/desktop (>= 992px): vertical, Facebook-style posts. Phones: horizontal rows like the app. */
+function useDesktop() {
+  const query = '(min-width: 992px)';
+  const [desktop, setDesktop] = useState(() => typeof window !== 'undefined' && window.matchMedia(query).matches);
+  useEffect(() => {
+    const m = window.matchMedia(query);
+    const on = () => setDesktop(m.matches);
+    on();
+    m.addEventListener('change', on);
+    return () => m.removeEventListener('change', on);
+  }, []);
+  return desktop;
+}
+const DESKTOP_POSTS_PER_GROUP = 4;
 
 /**
  * Home as on the mobile app (modules/homescreen): newest posts first, grouped
@@ -28,9 +44,23 @@ const time = (p: Post) => Date.parse(p.createdAt) || 0;
 type LiveChannel = { id: string; name: string; logo?: string };
 
 function Rail({ title, posts, onOpen, onSeeAll }: { title: string; posts: Post[]; onOpen: (id: string) => void; onSeeAll?: () => void }) {
+  const desktop = useDesktop();
   const ref = useRef<HTMLDivElement>(null);
   const scroll = (dir: number) => ref.current?.scrollBy({ left: dir * (ref.current.clientWidth * 0.8), behavior: 'smooth' });
   if (!posts.length) return null;
+  if (desktop) {
+    return (
+      <section className="mb-8">
+        <div className="mb-3 flex items-center justify-between border-b border-line pb-2">
+          <h2 className="text-[18px] font-black text-ink">{title}</h2>
+          {onSeeAll && posts.length > DESKTOP_POSTS_PER_GROUP && <button onClick={onSeeAll} className="text-[13px] font-bold text-brand-700 hover:underline">Voir tout ({posts.length})</button>}
+        </div>
+        <div className="space-y-4">
+          {posts.slice(0, DESKTOP_POSTS_PER_GROUP).map((p) => <PostCard key={p.id} post={p} onOpen={() => onOpen(p.id)} />)}
+        </div>
+      </section>
+    );
+  }
   return (
     <section className="mb-6">
       <div className="mb-2.5 flex items-center justify-between px-1">
@@ -95,6 +125,7 @@ function LiveTvRow() {
 
 export function HomeRails({ onOpen }: { onOpen: (id: string) => void }) {
   const { posts, loading } = useRemoteFeed('accueil', true);
+  const desktop = useDesktop();
   const [category, setCategory] = useState<string | null>(null);
 
   const ordered = useMemo(() => [...posts].sort((a, b) => time(b) - time(a)), [posts]);
@@ -132,7 +163,10 @@ export function HomeRails({ onOpen }: { onOpen: (id: string) => void }) {
       <div>
         <button onClick={() => setCategory(null)} className="mb-3 inline-flex items-center gap-1 text-[13px] font-bold text-brand-700 hover:underline"><ChevronLeft size={15} /> Toutes les rubriques</button>
         <h2 className="mb-3 text-[20px] font-black text-ink">{label(category)}</h2>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {desktop ? (
+          <div className="space-y-4">{list.map((p) => <PostCard key={p.id} post={p} onOpen={() => onOpen(p.id)} />)}</div>
+        ) : (
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {list.map((p) => (
             <button key={p.id} onClick={() => onOpen(p.id)} className="card card-hover overflow-hidden text-left">
               <div className="aspect-video bg-mint-100">{thumb(p) && <img src={thumb(p)} alt="" loading="lazy" className="h-full w-full object-cover" />}</div>
@@ -140,6 +174,7 @@ export function HomeRails({ onOpen }: { onOpen: (id: string) => void }) {
             </button>
           ))}
         </div>
+        )}
       </div>
     );
   }

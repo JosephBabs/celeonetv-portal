@@ -140,6 +140,7 @@ export default function App() {
           <Route path="/diagnostic-api" element={<DiagnosticPage />} />
           <Route path="/menu/:group/:item" element={<MenuRouter />} />
           {/* Live TV share links + public information pages (new design). */}
+          <Route path="/tv" element={<TvLivePage />} />
           <Route path="/tv/:channelId" element={<TvLivePage />} />
           <Route path="/documentation" element={<DocumentationPage />} />
           <Route path="/app/privacy" element={<PrivacyPage />} />

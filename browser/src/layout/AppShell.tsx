@@ -123,7 +123,7 @@ export function AppShell() {
   }, [pathname]);
 
   const publicSharePost = /^\/social\/[^/]+$/.test(pathname) && !/^\/social\/(?:amis|cele-vibes|profil)$/.test(pathname);
-  const guestContent = pathname === '/' || publicSharePost || /^\/(?:accueil|market(?:\/.*)?|posts\/[^/]+|post\/[^/]+|reels\/[^/]+|live\/[^/]+|videos\/[^/]+|movies\/[^/]+|songs\/[^/]+|themes\/[^/]+|weekly-themes\/[^/]+|weekly-programs\/[^/]+|spiritual-program|streaming(?:\/.*)?|carte-paroisses|cantiques(?:\/.*)?|bible(?:\/.*)?|jeunesse(?:\/.*)?|radio|agenda|evenements|social|social\/cele-vibes|tv\/[^/]+|documentation|privacy|app\/privacy|app\/child-safety-standards|account\/request_delete|creator\/request|donate)\/?$/.test(pathname);
+  const guestContent = pathname === '/' || publicSharePost || /^\/(?:accueil|market(?:\/.*)?|posts\/[^/]+|post\/[^/]+|reels\/[^/]+|live\/[^/]+|videos\/[^/]+|movies\/[^/]+|songs\/[^/]+|themes\/[^/]+|weekly-themes\/[^/]+|weekly-programs\/[^/]+|spiritual-program|streaming(?:\/.*)?|carte-paroisses|cantiques(?:\/.*)?|bible(?:\/.*)?|jeunesse(?:\/.*)?|radio|agenda|evenements|social|social\/cele-vibes|tv|tv\/[^/]+|documentation|privacy|app\/privacy|app\/child-safety-standards|account\/request_delete|creator\/request|donate)\/?$/.test(pathname);
   if (!account && !guestContent) return <Navigate to="/connexion" replace state={{ from: pathname + search }} />;
 
   const bottomNav = meta.bottomNav ?? (section === 'social' ? 'social' : 'default');

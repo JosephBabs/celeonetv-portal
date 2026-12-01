@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ChevronRight, Copy, Radio, Share2, Smartphone, Tv } from 'lucide-react';
 import { MediaPlayer } from '@/components/MediaPlayer';
 import { Button } from '@/components/ui/Button';
@@ -16,38 +16,39 @@ const POLL_MS = 30_000;
  * plays the stream (HLS) and offers to open it in the app.
  */
 export function TvLivePage() {
-  const { channelId = '' } = useParams();
-  const [channel, setChannel] = useState<Channel | null>(null);
-  const [onAir, setOnAir] = useState<boolean | null>(null);
-  const [state, setState] = useState<'loading' | 'ready' | 'missing'>('loading');
+  const { channelId: routeId = '' } = useParams();
+  const navigate = useNavigate();
+  const [channels, setChannels] = useState<Channel[]>([]);
+  const [liveIds, setLiveIds] = useState<string[] | null>(null);
+  const [listState, setListState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [copied, setCopied] = useState(false);
-  const shareUrl = `https://celeonetv.com/tv/${encodeURIComponent(channelId)}`;
 
   useEffect(() => {
     let cancelled = false;
-    setState('loading');
     api.get<Channel[]>('/v1/public/channels')
-      .then((list) => {
-        if (cancelled) return;
-        const found = (Array.isArray(list) ? list : []).find((c) => c.id === channelId) || null;
-        setChannel(found);
-        setState(found ? 'ready' : 'missing');
-        if (found?.name) document.title = `${found.name} en direct | Cèlè One TV`;
-      })
-      .catch(() => !cancelled && setState('missing'));
+      .then((list) => { if (!cancelled) { setChannels(Array.isArray(list) ? list : []); setListState('ready'); } })
+      .catch(() => !cancelled && setListState('error'));
     return () => { cancelled = true; };
-  }, [channelId]);
+  }, []);
 
   // On-air status comes from the server (HLS playlist really being written).
   useEffect(() => {
     let cancelled = false;
     const check = () => api.get<LiveChannel[]>('/v1/public/tv/live')
-      .then((list) => { if (!cancelled) setOnAir((Array.isArray(list) ? list : []).some((c) => c.id === channelId)); })
+      .then((list) => { if (!cancelled) setLiveIds((Array.isArray(list) ? list : []).map((c) => c.id)); })
       .catch(() => undefined);
     void check();
     const timer = window.setInterval(check, POLL_MS);
     return () => { cancelled = true; window.clearInterval(timer); };
-  }, [channelId]);
+  }, []);
+
+  const sorted = useMemo(() => [...channels].sort((a, b) => Number((liveIds || []).includes(b.id)) - Number((liveIds || []).includes(a.id))), [channels, liveIds]);
+  const channelId = routeId || sorted.find((c) => (liveIds || []).includes(c.id))?.id || sorted.find((c) => c.streamLink)?.id || '';
+  const channel = channels.find((c) => c.id === channelId) || null;
+  const state: 'loading' | 'ready' | 'missing' = listState === 'loading' ? 'loading' : channel ? 'ready' : 'missing';
+  const onAir: boolean | null = liveIds === null ? null : liveIds.includes(channelId);
+  const shareUrl = `https://celeonetv.com/tv/${encodeURIComponent(channelId)}`;
+  useEffect(() => { if (channel?.name) document.title = `${channel.name} | Cèlè One TV`; }, [channel?.name]);
 
   const sources = useMemo(() => (channel?.streamLink ? [channel.streamLink] : []), [channel?.streamLink]);
   const name = channel?.name || 'Cèlè One TV';
@@ -120,6 +121,42 @@ export function TvLivePage() {
             <Button icon={Smartphone} onClick={openInApp}>Ouvrir dans l'app</Button>
           </div>
         </div>
+      </section>
+
+      <section className="card px-4 py-4 sm:px-6">
+        <h2 className="mb-3 text-[17px] font-black text-ink">Chaînes Cèlè One TV</h2>
+        {listState === 'loading' ? (
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{[0, 1, 2, 3].map((i) => <div key={i} className="h-24 animate-pulse rounded-2xl bg-surface-sunken" />)}</div>
+        ) : !sorted.length ? (
+          <p className="text-ink-muted">Aucune chaîne pour le moment.</p>
+        ) : (
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+            {sorted.map((c) => {
+              const live = (liveIds || []).includes(c.id);
+              const active = c.id === channelId;
+              const art = c.logo || c.image;
+              return (
+                <button
+                  key={c.id}
+                  onClick={() => navigate(`/tv/${encodeURIComponent(c.id)}`)}
+                  className={`flex items-center gap-3 rounded-2xl border p-3 text-left transition ${active ? 'border-brand-500 bg-brand-50' : 'border-line bg-surface hover:border-brand-300'}`}
+                >
+                  <span className={`relative h-12 w-12 flex-none overflow-hidden rounded-full border-2 ${live ? 'border-danger' : 'border-line'} bg-surface-sunken`}>
+                    {art ? <img src={art} alt="" className="h-full w-full object-cover" /> : <Tv className="m-3 text-brand-700" size={20} />}
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block truncate text-[14px] font-black text-ink">{c.name || 'Chaîne'}</span>
+                    {live ? (
+                      <span className="mt-0.5 inline-flex items-center gap-1 rounded bg-danger px-1.5 text-[10px] font-black text-white"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" /> EN DIRECT</span>
+                    ) : (
+                      <span className="mt-0.5 block text-meta text-ink-muted">{c.streamLink ? 'Hors antenne' : 'Pas de direct'}</span>
+                    )}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
       </section>
     </div>
   );
