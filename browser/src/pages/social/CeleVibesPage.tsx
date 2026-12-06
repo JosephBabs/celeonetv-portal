@@ -6,6 +6,9 @@ import type { Vibe } from '@/data/types';
 import { accountName, actions, useApp } from '@/store/app';
 import { confirmDialog, openShare, toast } from '@/store/ui';
 import { Scene } from '@/components/feed/Scene';
+import { useVideoSource } from '@/components/StreamVideo';
+import { playbackSources } from '@/lib/videoSources';
+import { countGuestSocialView } from '@/lib/guestViews';
 import { CommentInput, CommentRow } from '@/components/feed/PostCard';
 import { Avatar, MemberAvatar } from '@/components/ui/Avatar';
 import { EmptyState } from '@/components/ui/Feedback';
@@ -38,6 +41,9 @@ function VibeSlide({ vibe, active, muted, onToggleMute, onComments }: { vibe: Vi
   const name = mine && account ? accountName(account) : vibe.authorName || m.name;
   const playing = active && !paused;
   const videoRef = useRef<HTMLVideoElement>(null);
+  const viewCountedRef = useRef(false);
+  // HLS adaptatif (via hls.js hors Safari) avec repli sur le MP4 ; source chargée seulement pour le reel affiché.
+  useVideoSource(videoRef, vibe.videoUrl ? playbackSources(vibe.videoUrl) : [], active, false);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -69,7 +75,7 @@ function VibeSlide({ vibe, active, muted, onToggleMute, onComments }: { vibe: Vi
   return (
     <div className="relative mx-auto h-full w-full max-w-[460px] overflow-hidden bg-black md:rounded-3xl md:shadow-lg">
       <button className="absolute inset-0" aria-label={playing ? 'Pause' : 'Lecture'} onClick={() => setPaused((p) => !p)} onDoubleClick={like}>
-        {vibe.videoUrl ? <video ref={videoRef} src={vibe.videoUrl} poster={vibe.thumbnailUrl} playsInline loop preload="metadata" className="absolute inset-0 h-full w-full object-cover" /> : <Scene variant={vibe.scene} playing={playing} />}
+        {vibe.videoUrl ? <video ref={videoRef} poster={vibe.thumbnailUrl} autoPlay={playing} playsInline loop preload="metadata" onTimeUpdate={(e) => { if (!viewCountedRef.current && e.currentTarget.currentTime >= 3) { viewCountedRef.current = true; countGuestSocialView('reels', vibe.id); } }} className="absolute inset-0 h-full w-full object-cover" /> : <Scene variant={vibe.scene} playing={playing} />}
       </button>
       {paused && (
         <span className="pointer-events-none absolute left-1/2 top-1/2 flex h-20 w-20 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-black/40 text-white">

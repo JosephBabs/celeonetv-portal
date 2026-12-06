@@ -66,7 +66,8 @@ function toVibe(raw: Raw, fromReelDiscovery = false): Vibe | null {
     const url = str(item.playbackUrl, item.url, item.src);
     return mime.includes('video') || /\.(mp4|m3u8|webm|mov)(\?|$)/i.test(url);
   });
-  const video = str(raw.playbackUrl, raw.videoUrl, raw.video_url, raw.video, mediaVideo?.playbackUrl, mediaVideo?.url, mediaVideo?.src);
+  // MP4 en priorité : le lecteur en déduit le flux HLS rapide (playbackSources) et garde le MP4 en secours.
+  const video = str(raw.videoUrl, raw.video_url, raw.video, mediaVideo?.url, mediaVideo?.src, raw.playbackUrl, mediaVideo?.playbackUrl);
   if (!id || !video) return null;
 
   const author = isObj(raw.author) ? raw.author : isObj(raw.user) ? raw.user : {};

@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/Button';
 import { LogoMark } from '@/components/ui/Logo';
 import { cn } from '@/lib/utils';
 import { API_URL } from '@/lib/api';
+import { FAST_START_HLS_CONFIG } from '@/lib/videoSources';
 import { useApp } from '@/store/app';
 
 /** Lien YouTube / Vimeo / Facebook → adresse d'intégration ; null pour un fichier ou un flux direct. */
@@ -80,7 +81,7 @@ const STALL_MS = 20000;
  * Un lien en erreur passe au suivant ; un lien lent aussi (20 s) s'il en reste un autre. Le dernier lien n'est jamais
  * abandonné pour lenteur : certains fichiers doivent être en grande partie téléchargés avant de démarrer.
  */
-const GUEST_PREVIEW_SECONDS = 20;
+const GUEST_PREVIEW_SECONDS = 60;
 const VIEWER_KEY = 'celeone.viewerId';
 
 function viewerId() {
@@ -104,7 +105,7 @@ export function MediaPlayer({ sources, poster, live, title, className, contentId
   sources: string[]; poster?: string; live?: boolean; title: string; className?: string;
   /** Catalog id: enables view counting (signed-in and guest). */
   contentId?: string;
-  /** Free catalog videos: visitors without an account watch a 20 s preview. */
+  /** Free catalog videos: visitors without an account watch a 1 min preview. */
   gateGuests?: boolean;
 }) {
   const account = useApp((st) => st.account);
@@ -178,7 +179,7 @@ export function MediaPlayer({ sources, poster, live, title, className, contentId
           const hls = new Hls(
             live
               ? { lowLatencyMode: false, liveSyncDurationCount: 3, liveMaxLatencyDurationCount: Infinity, maxLiveSyncPlaybackRate: 1, backBufferLength: 120 }
-              : { backBufferLength: 60, capLevelToPlayerSize: true },
+              : FAST_START_HLS_CONFIG,
           );
           hls.on(Hls.Events.ERROR, (_e, data) => data.fatal && !cancelled && next());
           hls.on(Hls.Events.MANIFEST_PARSED, () => void el.play().catch(() => undefined));

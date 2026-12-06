@@ -6,6 +6,7 @@ import type { SceneVariant } from '@/data/types';
 import { appStore, useApp } from '@/store/app';
 import { dateOf, expandRow, isObj, str, stripHtml, type Raw } from './weeklyTheme';
 import { apiContentId } from '@/lib/utils';
+import { withHlsVariants } from '@/lib/videoSources';
 
 /**
  * Streaming réel : chaînes (/v1/channels), vidéos (/v1/videos), directs (/v1/live/sessions), musique (/v1/songs).
@@ -145,7 +146,8 @@ function sourcesOf(x: Raw): string[] {
   add(x.media);
   add(x.sources);
   add(x.files);
-  return out;
+  // Flux HLS adaptatif devant chaque MP4 du serveur : la lecture démarre sans attendre le fichier entier.
+  return withHlsVariants(out);
 }
 
 /** Image de couverture : champ d'image, image d'un média, ou miniature YouTube. */
