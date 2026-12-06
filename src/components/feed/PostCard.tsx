@@ -16,6 +16,7 @@ import { MenuItem, Popover } from '@/components/ui/Popover';
 import { Modal } from '@/components/ui/Overlay';
 import { cn, compactNumber, copyText, timeAgo } from '@/lib/utils';
 import { PosterGrid } from './Poster';
+import { StreamVideo } from '@/components/StreamVideo';
 import { fetchRemotePost, findRemotePost, remoteFeedStore } from '@/services/feed';
 import { addRemoteComment, commentsStore, loadRemoteComments, toggleRemoteLike, toggleRemoteSave } from '@/services/postActions';
 import { toggleFollow, useFollowBusy, useFollowing } from '@/services/follows';
@@ -460,7 +461,7 @@ export function PostBody({ post, clamp, onOpen }: { post: Post; clamp?: boolean;
         </button>
       )}
       {post.scene && <VideoFrame scene={post.scene} onExpand={() => navigate('/social/cele-vibes')} />}
-      {post.videos?.map((src, i) => <video key={src} src={src} poster={post.videoPosters?.[i] || undefined} controls preload="metadata" playsInline className="max-h-[560px] w-full rounded-xl bg-night" />)}
+      {post.videos?.map((src, i) => <StreamVideo key={src} src={src} poster={post.videoPosters?.[i] || undefined} />)}
     </>
   );
 }

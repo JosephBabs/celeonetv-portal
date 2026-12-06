@@ -3,6 +3,7 @@ import { Play, RotateCcw, TriangleAlert } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { LogoMark } from '@/components/ui/Logo';
 import { cn } from '@/lib/utils';
+import { FAST_START_HLS_CONFIG } from '@/lib/videoSources';
 
 /** Lien YouTube / Vimeo / Facebook → adresse d'intégration ; null pour un fichier ou un flux direct. */
 export function embedUrl(src: string, autoplay = true): string | null {
@@ -123,7 +124,7 @@ export function MediaPlayer({ sources, poster, live, title, className }: { sourc
         .then(({ default: Hls }) => {
           if (cancelled) return;
           if (!Hls.isSupported()) return next();
-          const hls = new Hls({ lowLatencyMode: !!live });
+          const hls = new Hls(live ? { lowLatencyMode: true } : FAST_START_HLS_CONFIG);
           hls.on(Hls.Events.ERROR, (_e, data) => data.fatal && !cancelled && next());
           hls.on(Hls.Events.MANIFEST_PARSED, () => void el.play().catch(() => undefined));
           hls.loadSource(src);
