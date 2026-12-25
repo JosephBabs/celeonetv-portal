@@ -5,6 +5,7 @@ import { fetchActiveLives, postLiveComment, useActiveLives, useLiveComments, typ
 import { HostAvatar, RainbowRing } from '@/components/live/LiveRail';
 import { useApp } from '@/store/app';
 import { compactNumber } from '@/lib/utils';
+import { LIVE_HLS_CONFIG, liveErrorRecovery } from '@/lib/videoSources';
 
 const StreamingPage = lazy(() => import('@/pages/streaming/StreamingPage').then((m) => ({ default: m.StreamingPage })));
 
@@ -39,8 +40,8 @@ function LivePlayer({ src, paused, muted, landscape, onState }: { src: string; p
       void import('hls.js').then(({ default: Hls }) => {
         if (cancelled) return;
         if (!Hls.isSupported()) return fail();
-        const hls = new Hls({ lowLatencyMode: false, liveSyncDurationCount: 3, maxBufferLength: 12, backBufferLength: 0 });
-        hls.on(Hls.Events.ERROR, (_e, d) => d.fatal && fail());
+        const hls = new Hls(LIVE_HLS_CONFIG);
+        hls.on(Hls.Events.ERROR, liveErrorRecovery(hls, fail));
         hls.on(Hls.Events.MANIFEST_PARSED, () => void el.play().catch(() => undefined));
         hls.loadSource(url);
         hls.attachMedia(el);

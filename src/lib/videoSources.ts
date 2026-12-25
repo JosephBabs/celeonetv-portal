@@ -37,6 +37,52 @@ export function withHlsVariants(sources: string[]): string[] {
 export const isHlsUrl = (src: string) => /\.m3u8(\?|#|$)|\/manifest(\.|\/|\?|$)|\/playlist\.m3u|format=m3u8|\/hls\//i.test(src);
 
 /** Réglages hls.js pour un démarrage rapide de la vidéo à la demande. */
+/**
+ * Direct (live) : comme YouTube sur un réseau lent. On démarre sur une qualité prudente, on joue ~8 s derrière
+ * le direct avec 30 s de réserve, on descend vite de qualité quand le débit baisse et on remonte prudemment.
+ * Le serveur publie 720p / 480p / 360p + l'original (segments de 2 s alignés).
+ */
+export const LIVE_HLS_CONFIG = {
+  enableWorker: true,
+  lowLatencyMode: false,
+  startLevel: -1,
+  abrEwmaDefaultEstimate: 500_000,
+  abrBandWidthFactor: 0.8,
+  abrBandWidthUpFactor: 0.6,
+  capLevelToPlayerSize: true,
+  liveSyncDurationCount: 4,
+  liveMaxLatencyDurationCount: 15,
+  maxLiveSyncPlaybackRate: 1.05,
+  maxBufferLength: 30,
+  maxMaxBufferLength: 60,
+  backBufferLength: 30,
+  fragLoadingMaxRetry: 8,
+  fragLoadingRetryDelay: 500,
+  levelLoadingMaxRetry: 8,
+  manifestLoadingMaxRetry: 6,
+  nudgeMaxRetry: 10,
+};
+
+type HlsLike = { startLoad: (p?: number) => void; recoverMediaError: () => void };
+/**
+ * Erreur fatale d'un direct : on relance le chargement (réseau) ou on répare le décodage (média) plusieurs fois
+ * avant d'abandonner, au lieu de couper la lecture à la première coupure réseau.
+ */
+export function liveErrorRecovery(hls: HlsLike, giveUp: () => void, maxTries = 12) {
+  let tries = 0;
+  let last = 0;
+  return (_event: unknown, data: { fatal?: boolean; type?: string }) => {
+    if (!data.fatal) return;
+    const now = Date.now();
+    if (now - last > 60_000) tries = 0; // a calm minute resets the count
+    last = now;
+    if (++tries > maxTries) return giveUp();
+    if (data.type === 'mediaError') hls.recoverMediaError();
+    else if (data.type === 'networkError') window.setTimeout(() => hls.startLoad(-1), Math.min(8000, 500 * tries));
+    else giveUp();
+  };
+}
+
 export const FAST_START_HLS_CONFIG = {
   enableWorker: true,
   // Démarre sur une estimation prudente (≈ 640p) puis adapte au débit réel.
