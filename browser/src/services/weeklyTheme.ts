@@ -121,7 +121,7 @@ async function loadCurrentTheme(signal: AbortSignal): Promise<WeeklyTheme | null
   const rows: Raw[] = [];
   let cursor: string | undefined;
   for (let i = 0; i < 15; i++) {
-    const res = await api.getRaw<Raw>('/v1/weekly-themes', { cursor }, signal);
+    const res = await api.getRaw<Raw>('/v1/weekly-themes', { cursor, limit: 100 }, signal);
     const list = Array.isArray(res.data) ? res.data.filter(isObj).map(expandRow) : [];
     rows.push(...list);
     if (list.some((r) => weekOf(r) === key && !/\/event_days\//.test(str(r.legacy_path)))) break;

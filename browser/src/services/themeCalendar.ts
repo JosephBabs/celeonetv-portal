@@ -175,7 +175,7 @@ async function loadAll(signal: AbortSignal) {
   const rows: Raw[] = [];
   let cursor: string | undefined;
   for (let i = 0; i < 40; i++) {
-    const res = await api.getRaw<Raw>('/v1/weekly-themes', { cursor }, signal);
+    const res = await api.getRaw<Raw>('/v1/weekly-themes', { cursor, limit: 100 }, signal);
     if (Array.isArray(res.data)) rows.push(...res.data.filter(isObj).map(expandRow));
     const page = isObj(res.meta) && isObj(res.meta.page) ? res.meta.page : {};
     if (page.has_more !== true || typeof page.next_cursor !== 'string') break;
